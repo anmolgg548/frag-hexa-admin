@@ -309,9 +309,9 @@
       if (stEl) stEl.textContent = "Loading Firebase SDK, please wait...";
       setTimeout(function () {
         if (typeof window.__realAdminLogin !== "function" && errEl) {
-          errEl.textContent = "Firebase SDK load nahi ho paya (gstatic.com blocked ya internet slow hai).";
+          errEl.textContent = "Firebase SDK load nahi ho paya (network/CDN check karein).";
         }
-      }, 8000);
+      }, 9000);
     }
   };
   window.addEventListener("error", function (e) {
@@ -1297,17 +1297,36 @@
 <div id="toast" class="toast"></div>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import {
-    initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence,
-    signInWithEmailAndPassword, onAuthStateChanged, signOut
-  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import {
-    initializeFirestore, getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-    query, where, onSnapshot, increment, writeBatch
-  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  async function loadFirebaseModules() {
+    try {
+      const [appMod, authMod, fsMod] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
+      ]);
+      return { appMod, authMod, fsMod };
+    } catch (_) {
+      const [appMod, authMod, fsMod] = await Promise.all([
+        import("https://esm.sh/firebase@10.12.2/app"),
+        import("https://esm.sh/firebase@10.12.2/auth"),
+        import("https://esm.sh/firebase@10.12.2/firestore")
+      ]);
+      return { appMod, authMod, fsMod };
+    }
+  }
 
   try {
+    const { appMod, authMod, fsMod } = await loadFirebaseModules();
+    const { initializeApp } = appMod;
+    const {
+      initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence,
+      signInWithEmailAndPassword, onAuthStateChanged, signOut
+    } = authMod;
+    const {
+      initializeFirestore, getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+      query, where, onSnapshot, increment, writeBatch
+    } = fsMod;
+
     const LOGO_URL = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiDIo9pcJ-dWmed4r7kpOpMz3TGFPL5TqJBZZD3aiGInWNIZD9M0yGZ5uhuDAO-djRC-9pfOAuz1pI_WOueCivILrlN0k1aenLR1kPjkb6dbSMPRa3_B7F7mIipEYltp-xUgOX3hMDTFq_JhtUfi60tybLTy_IKceTkZcPcN-DHFUSp0oTF-E52LDb1wtU/s1600/logo.png";
 
     const CLOUDINARY_CLOUD_NAME = "oh30u4mp";
@@ -1368,12 +1387,10 @@
       { title: "Banner 4", imageUrl: "", clickLink: "", active: true }
     ];
 
-    // Today's Joins Filter State
     let tjDateRange = "TODAY";
     let tjSelectedMode = "ALL";
     let tjSelectedTournament = "ALL";
 
-    // Find User 360° State
     let inspectedUserId = "";
     let inspectedHistoryTab = "matches";
 
@@ -1896,6 +1913,9 @@
     }
 
     window.__realAdminLogin = handleAdminLogin;
+    if (document.getElementById("loginStatus")) {
+      document.getElementById("loginStatus").textContent = "";
+    }
     if (window.__queuedLogin) {
       window.__queuedLogin = false;
       handleAdminLogin();
@@ -2136,9 +2156,6 @@
       ).join("") || `<tr><td colspan="4" style="color:var(--muted);">No transactions yet.</td></tr>`;
     }
 
-    // =========================================================
-    // 3. TODAY'S MATCH JOINS & GAME MODE ANALYTICS
-    // =========================================================
     document.querySelectorAll(".tj-date-btn").forEach((btn) => {
       btn.onclick = () => {
         document.querySelectorAll(".tj-date-btn").forEach((b) => b.classList.remove("active"));
@@ -2386,9 +2403,6 @@
       `).join("") || `<tr><td colspan="9" style="text-align:center;color:var(--muted);">No players found for the selected date / game mode filter.</td></tr>`;
     }
 
-    // =========================================================
-    // 6. FIND USER — 360° FULL PROFILE & COMPLETE HISTORY
-    // =========================================================
     const findInput = document.getElementById("findUserQueryInput");
     findInput?.addEventListener("input", () => renderFindUserSuggestions(false));
     findInput?.addEventListener("keydown", (e) => {
@@ -3023,9 +3037,6 @@
         </tr>`).join("") || `<tr><td colspan="6" style="color:var(--muted);text-align:center;">No custom banners uploaded yet.</td></tr>`;
     }
 
-    // =========================================================
-    // 7. USERS & DEVICES (WITH PLAYER ID FHEY6AFP + 360° LINK)
-    // =========================================================
     document.getElementById("userSearchInput")?.addEventListener("input", renderUsers);
     function renderUsers() {
       const q = (document.getElementById("userSearchInput")?.value || "").toLowerCase();
@@ -3199,9 +3210,6 @@
       toast("Bonus rules saved!");
     });
 
-    // =========================================================
-    // 12. REFERRAL MANAGEMENT
-    // =========================================================
     document.getElementById("refSearchInput")?.addEventListener("input", renderReferrals);
 
     function renderReferrals() {
