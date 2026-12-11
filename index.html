@@ -215,7 +215,6 @@
     </header>
 
     <div class="content">
-      <!-- 1. DASHBOARD -->
       <section id="sec-dashboard" class="page-sec">
         <div class="kpi-grid">
           <div class="kpi"><div class="kpi-lbl">1. Total Users</div><div class="kpi-num" id="dTotalUsers">0</div></div>
@@ -250,7 +249,6 @@
         </div>
       </section>
 
-      <!-- 2. MATCHES & RESULTS -->
       <section id="sec-matches" class="page-sec hidden">
         <div class="subtabs">
           <button class="subtab active" data-msub="m-list">All & Filtered Matches</button>
@@ -332,7 +330,6 @@
         </div>
       </section>
 
-      <!-- 3. TODAY'S MATCH JOINS -->
       <section id="sec-today-joins" class="page-sec hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
@@ -370,7 +367,6 @@
         </div>
       </section>
 
-      <!-- 4. GAME MODES -->
       <section id="sec-gamemodes" class="page-sec hidden">
         <div class="card">
           <h3 id="gmFormHeading">Add / Update Game Mode</h3>
@@ -390,7 +386,6 @@
         </div>
       </section>
 
-      <!-- 5. BANNERS & MEDIA -->
       <section id="sec-banners" class="page-sec hidden">
         <div class="card">
           <h3>4 Home Screen Banners</h3>
@@ -414,7 +409,6 @@
         </div>
       </section>
 
-      <!-- 6. FIND USER (360° HISTORY) -->
       <section id="sec-find-user" class="page-sec hidden">
         <div class="card">
           <h3>Find User — Complete 360° Data & Full History</h3>
@@ -459,7 +453,6 @@
         </div>
       </section>
 
-      <!-- 7. USERS & DEVICES -->
       <section id="sec-users" class="page-sec hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
@@ -474,7 +467,6 @@
         </div>
       </section>
 
-      <!-- 8. WALLET -->
       <section id="sec-wallet" class="page-sec hidden">
         <div class="card">
           <h3>Manual Wallet Adjustment</h3>
@@ -497,7 +489,6 @@
         </div>
       </section>
 
-      <!-- 9. PAYMENTS & DEPOSITS -->
       <section id="sec-deposits" class="page-sec hidden">
         <div class="card">
           <h3>Payment Gateway & Wallet Limits (<code>appConfig/payment</code>)</h3>
@@ -514,7 +505,6 @@
         </div>
       </section>
 
-      <!-- 10. WITHDRAWALS -->
       <section id="sec-withdrawals" class="page-sec hidden">
         <div class="card">
           <h3>Withdrawal Requests</h3>
@@ -522,7 +512,6 @@
         </div>
       </section>
 
-      <!-- 11. BONUS -->
       <section id="sec-bonus" class="page-sec hidden">
         <div class="card">
           <h3>First Deposit Bonus Settings</h3>
@@ -535,7 +524,6 @@
         </div>
       </section>
 
-      <!-- 12. REFERRALS -->
       <section id="sec-referrals" class="page-sec hidden">
         <div class="kpi-grid">
           <div class="kpi"><div class="kpi-lbl">Total Valid Referrals</div><div class="kpi-num c-accent" id="refKpiTotal">0</div></div>
@@ -552,7 +540,7 @@
             <div><label>Max Referrals / User (0=Unlimited)</label><input id="refMaxPerUser" type="number" value="0" /></div>
             <div><label>Eligibility Note</label><input id="refRule" value="Instant reward when friend signs up" /></div>
           </div>
-          <div style="margin-top:12px;"><label>Custom Share Template (<code>{CODE}</code>, <code>{LINK}</code>, <code>{REWARD}</code>, <code>{BONUS}</code>)</label><textarea id="refShareMsg" rows="2"></textarea></div>
+          <div style="margin-top:12px;"><label>Custom Share Template</label><textarea id="refShareMsg" rows="2"></textarea></div>
           <button class="btn" id="btnSaveRefCfg" style="margin-top:14px;">Save Referral Settings</button>
         </div>
         <div class="card">
@@ -564,7 +552,6 @@
         </div>
       </section>
 
-      <!-- 13. NOTIFICATIONS -->
       <section id="sec-notifications" class="page-sec hidden">
         <div class="card">
           <h3>Send Notification</h3>
@@ -578,7 +565,6 @@
         </div>
       </section>
 
-      <!-- 14. ANNOUNCEMENTS -->
       <section id="sec-announcements" class="page-sec hidden">
         <div class="card">
           <h3>Home Screen Announcements</h3>
@@ -591,7 +577,6 @@
         <div class="card"><div class="table-wrap"><table><thead><tr><th>Message</th><th>Status</th><th>Action</th></tr></thead><tbody id="annBody"></tbody></table></div></div>
       </section>
 
-      <!-- 15. SUPPORT -->
       <section id="sec-support" class="page-sec hidden">
         <div class="card">
           <h3>Customer Support Tickets</h3>
@@ -599,7 +584,6 @@
         </div>
       </section>
 
-      <!-- 16. STAFF -->
       <section id="sec-staff" class="page-sec hidden">
         <div class="card">
           <h3>Add Staff / Host Account</h3>
@@ -613,12 +597,10 @@
         <div class="card"><div class="table-wrap"><table><thead><tr><th>UID</th><th>Name</th><th>Role</th><th>Action</th></tr></thead><tbody id="staffBody"></tbody></table></div></div>
       </section>
 
-      <!-- 17. REPORTS -->
       <section id="sec-reports" class="page-sec hidden">
         <div class="card"><h3>Reports & Data Export</h3><div class="grid-2" id="reportsCardsGrid"></div></div>
       </section>
 
-      <!-- 18. APP SETTINGS -->
       <section id="sec-settings" class="page-sec hidden">
         <div class="card">
           <h3>App Settings (<code>appConfig/general</code>)</h3>
@@ -654,7 +636,6 @@
         </div>
       </section>
 
-      <!-- 19. AUDIT LOGS -->
       <section id="sec-logs" class="page-sec hidden">
         <div class="card">
           <h3>Security & Audit Logs</h3>
@@ -750,7 +731,7 @@
 
     const getUserPlayerId = (u, fallback = "") => u?.referralCode?.trim() ? u.referralCode.trim().toUpperCase() : ((u?.id || fallback) ? `FH${(u?.id || fallback).slice(0, 6).toUpperCase()}` : "-");
     const getUserRealName = (u) => !u ? "Unknown" : ((u.fullName || `${u.firstName || ""} ${u.lastName || ""}`).trim() || u.username || "Player");
-    const esc = (s) => String(s ?? "").replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, """);
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
     window.copyText = async (txt, label = "Copied") => {
       try { await navigator.clipboard.writeText(txt); } catch (_) { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); }
@@ -975,7 +956,6 @@
       document.getElementById("dRecentTxBody").innerHTML = store.transactions.slice(0,6).map(t => `<tr><td>${(t.userId||"").slice(0,8)}...</td><td>${t.type}</td><td><b>${t.amount}</b></td><td><span class="badge b-${t.status||"SUCCESS"}">${t.status||"SUCCESS"}</span></td></tr>`).join("") || `<tr><td colspan="4" style="color:var(--muted);">No transactions</td></tr>`;
     }
 
-    // 3. TODAY'S MATCH JOINS & MODE ANALYTICS
     document.querySelectorAll(".tj-date-btn").forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll(".tj-date-btn").forEach(b => b.classList.remove("active"));
@@ -1061,7 +1041,6 @@
         </tr>`).join("") || `<tr><td colspan="9" style="text-align:center;color:var(--muted);">No joins found for this filter.</td></tr>`;
     }
 
-    // 6. FIND USER 360° HISTORY
     const findIn = document.getElementById("findUserQueryInput");
     findIn.oninput = () => renderFindSuggestions(false);
     findIn.onkeydown = e => { if (e.key === "Enter") renderFindSuggestions(true); };
@@ -1141,7 +1120,6 @@
       }
     }
 
-    // MATCHES, MODES, BANNERS, USERS, WALLET, REFERRALS, SETTINGS
     document.getElementById("matchSearch").oninput = renderMatches;
     document.getElementById("matchStatusFilter").onchange = renderMatches;
     function renderMatches() {
@@ -1315,6 +1293,39 @@
     };
     function renderLogs() { document.getElementById("logsBody").innerHTML = store.logs.slice(0,80).map(l => `<tr><td>${l.timestamp?new Date(l.timestamp).toLocaleString():"-"}</td><td>${esc(l.adminEmail)}</td><td><b>${esc(l.action)}</b></td><td>${esc(l.details)}</td></tr>`).join(""); }
     window.delDoc = async (c, id) => { if (!confirm("Delete?")) return; await db.collection(c).doc(id).delete(); toast("Deleted!"); };
+
+    auth.onAuthStateChanged(async (user) => {
+      const loginScreen = document.getElementById("loginScreen"), appLayout = document.getElementById("appLayout");
+      if (!user) { appLayout.style.display = "none"; loginScreen.style.display = "flex"; return; }
+      try {
+        const snap = await db.collection("admins").doc(user.uid).get();
+        if (!snap.exists) { errEl.textContent = "Access Denied: UID (" + user.uid + ") is not in 'admins'."; await auth.signOut(); return; }
+        const role = snap.data().role || "SUPER_ADMIN";
+        currentAdmin = { uid: user.uid, email: user.email, role };
+        applyRolePermissions(role);
+        loginScreen.style.display = "none"; appLayout.style.display = "flex";
+        document.getElementById("adminEmailLabel").textContent = user.email;
+        document.getElementById("adminBadge").textContent = role;
+        if (!listenersStarted) {
+          listenersStarted = true;
+          logAudit("ADMIN_LOGIN", `Signed in as ${user.email}`);
+          renderFourBannersGrid(); renderGameModes(); syncMatchModeDropdowns(); bindAllCollections();
+        }
+      } catch (e) { errEl.textContent = "Error: " + e.message; }
+    });
+
+    async function doLogin() {
+      const btn = document.getElementById("btnLogin");
+      const email = document.getElementById("loginEmail").value.trim(), pass = document.getElementById("loginPass").value;
+      errEl.textContent = "";
+      if (!email || !pass) { errEl.textContent = "Enter email & password."; return; }
+      btn.disabled = true; btn.textContent = "Signing in...";
+      try { await auth.signInWithEmailAndPassword(email, pass); } catch (e) { errEl.textContent = e.message; }
+      finally { btn.disabled = false; btn.textContent = "Sign In"; }
+    }
+    document.getElementById("btnLogin").onclick = doLogin;
+    document.getElementById("loginPass").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+    document.getElementById("btnLogout").onclick = () => auth.signOut();
   }
 </script>
 </body>
