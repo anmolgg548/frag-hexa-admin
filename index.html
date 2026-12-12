@@ -8,134 +8,822 @@
   <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
   <style>
-    :root {
-      --bg: #000000; --sidebar: #05070a; --surface: #0a0e14; --card: #0c1017; --border: #18202c;
-      --accent: #00ffd4; --accent-dim: rgba(0, 255, 212, 0.12); --accent-glow: rgba(0, 255, 212, 0.25);
-      --gold: #f5b942; --gold-dim: rgba(245, 185, 66, 0.14);
-      --danger: #ff4757; --danger-dim: rgba(255, 71, 87, 0.14);
-      --blue: #38bdf8; --blue-dim: rgba(56, 189, 248, 0.14);
-      --text: #f8fafc; --muted: #8b9bb4;
-    }
-    * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #000; }
-    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 99px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+      :root {
+          --bg: #000000;
+          --sidebar: #05070a;
+          --surface: #0a0e14;
+          --card: #0c1017;
+          --border: #18202c;
+          --accent: #00ffd4;
+          --accent-dim: rgba(0, 255, 212, 0.12);
+          --accent-glow: rgba(0, 255, 212, 0.25);
+          --gold: #f5b942;
+          --gold-dim: rgba(245, 185, 66, 0.14);
+          --danger: #ff4757;
+          --danger-dim: rgba(255, 71, 87, 0.14);
+          --blue: #38bdf8;
+          --blue-dim: rgba(56, 189, 248, 0.14);
+          --text: #f8fafc;
+          --muted: #8b9bb4;
+      }
 
-    #loginScreen { position: fixed; inset: 0; background: #000; z-index: 95; display: flex; align-items: center; justify-content: center; padding: 16px; }
-    #appLayout { display: none; min-height: 100vh; width: 100%; }
+      * {
+          box-sizing: border-box;
+          font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      }
 
-    aside {
-      width: 264px; background: var(--sidebar); border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0;
-      z-index: 50; transition: transform 0.25s ease;
-    }
-    .brand-box { padding: 16px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
-    .brand-logo { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; border: 1.5px solid var(--accent); box-shadow: 0 0 12px var(--accent-glow); background: #000; }
-    .brand-title { font-size: 17px; font-weight: 800; letter-spacing: 0.6px; color: #fff; }
-    .brand-title span { color: var(--accent); }
-    .nav-scroll { flex: 1; overflow-y: auto; padding: 10px; }
-    .nav-group-label { font-size: 10px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; padding: 11px 12px 4px; opacity: 0.85; }
-    .nav-item {
-      width: 100%; background: transparent; border: none; color: var(--muted); padding: 9px 12px;
-      border-radius: 9px; text-align: left; font-size: 13px; font-weight: 600; cursor: pointer;
-      display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; transition: 0.15s;
-    }
-    .nav-item:hover { background: rgba(0, 255, 212, 0.05); color: #fff; }
-    .nav-item.active { background: var(--accent-dim); color: var(--accent); border-left: 3px solid var(--accent); font-weight: 700; }
-    .nav-pill { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: var(--accent); color: #000; font-weight: 900; }
+      html, body {
+          margin: 0;
+          padding: 0;
+          background: var(--bg);
+          color: var(--text);
+          min-height: 100vh;
+          width: 100%;
+          overflow-x: hidden;
+      }
 
-    .main-wrap { flex: 1; margin-left: 264px; display: flex; flex-direction: column; min-width: 0; background: #000; }
-    header {
-      position: sticky; top: 0; z-index: 30; background: rgba(5, 7, 10, 0.94); backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    }
-    .mobile-menu-btn { display: none; background: var(--surface); border: 1px solid var(--border); color: var(--accent); padding: 7px 11px; border-radius: 8px; cursor: pointer; font-weight: 700; }
-    .content { padding: 24px; max-width: 1380px; width: 100%; margin: 0 auto; }
+      ::-webkit-scrollbar {
+          width: 5px;
+          height: 5px;
+      }
 
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 20px; }
-    h2, h3, h4 { margin: 0 0 14px; font-weight: 700; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 15px; position: relative; overflow: hidden; }
-    .kpi::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--accent), transparent); }
-    .kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
-    .kpi-num { font-size: 23px; font-weight: 800; margin-top: 6px; }
-    .c-accent { color: var(--accent); } .c-gold { color: var(--gold); } .c-blue { color: var(--blue); } .c-danger { color: var(--danger); }
+      ::-webkit-scrollbar-track {
+          background: #000;
+      }
 
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 13px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+      ::-webkit-scrollbar-thumb {
+          background: #1e293b;
+          border-radius: 99px;
+      }
 
-    .subtabs { display: flex; gap: 6px; flex-wrap: wrap; background: var(--surface); padding: 6px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 18px; }
-    .subtab { background: transparent; border: none; color: var(--muted); padding: 8px 13px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .subtab.active { background: var(--accent); color: #000; }
+          ::-webkit-scrollbar-thumb:hover {
+              background: var(--accent);
+          }
 
-    .mode-pills-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-    .mode-pill-btn {
-      background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 8px 13px;
-      border-radius: 99px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: 0.15s;
-    }
-    .mode-pill-btn:hover { border-color: var(--accent); }
-    .mode-pill-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
-    .mode-pill-count { background: rgba(255,255,255,0.12); color: inherit; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 800; }
-    .mode-pill-btn.active .mode-pill-count { background: rgba(0,0,0,0.2); color: #000; }
+      #loginScreen {
+          position: fixed;
+          inset: 0;
+          background: #000;
+          z-index: 95;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 16px;
+      }
 
-    .user-hit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-top: 12px; }
-    .user-hit-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px;
-      cursor: pointer; transition: 0.15s; display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    }
-    .user-hit-card:hover, .user-hit-card.selected { border-color: var(--accent); background: rgba(0,255,212,0.06); }
+      #appLayout {
+          display: none;
+          min-height: 100vh;
+          width: 100%;
+      }
 
-    label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
-    input, select, textarea { width: 100%; background: #040609; border: 1px solid var(--border); color: var(--text); padding: 9px 11px; border-radius: 9px; font-size: 13.5px; }
-    input[type="file"] { padding: 7px 9px; font-size: 12px; cursor: pointer; color: var(--muted); }
-    input[type="file"]::file-selector-button { background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(0,255,212,0.35); padding: 4px 10px; border-radius: 6px; font-weight: 700; cursor: pointer; margin-right: 8px; }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-dim); }
+      aside {
+          width: 264px;
+          background: var(--sidebar);
+          border-right: 1px solid var(--border);
+          display: flex;
+          flex-direction: column;
+          position: fixed;
+          top: 0;
+          bottom: 0;
+          left: 0;
+          z-index: 60;
+          transition: transform 0.25s ease;
+      }
 
-    .upload-status { font-size: 11px; margin-top: 4px; min-height: 15px; font-weight: 600; }
-    .img-preview { width: 100%; height: 88px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); margin-top: 6px; background: #040609; display: none; }
-    .banner-slot-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-    .banner-slot-head { display: flex; align-items: center; justify-content: space-between; }
+      .brand-box {
+          padding: 16px 18px;
+          border-bottom: 1px solid var(--border);
+          display: flex;
+          align-items: center;
+          gap: 12px;
+      }
 
-    .btn { background: var(--accent); color: #000; border: none; padding: 10px 16px; border-radius: 9px; font-weight: 800; cursor: pointer; font-size: 13px; transition: 0.15s; }
-    .btn:hover { opacity: 0.9; box-shadow: 0 0 12px var(--accent-glow); }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-gold { background: var(--gold); color: #000; }
-    .btn-danger { background: var(--danger-dim); color: var(--danger); border: 1px solid rgba(255,71,87,0.3); }
-    .btn-dark { background: #0f141d; color: var(--text); border: 1px solid var(--border); }
-    .btn-dark:hover { border-color: var(--accent); color: var(--accent); box-shadow: none; }
-    .btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 7px; }
+      .brand-logo {
+          width: 42px;
+          height: 42px;
+          border-radius: 10px;
+          object-fit: cover;
+          border: 1.5px solid var(--accent);
+          box-shadow: 0 0 12px var(--accent-glow);
+          background: #000;
+          flex-shrink: 0;
+      }
 
-    .export-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: #05070b; border: 1px solid var(--border); padding: 6px 10px; border-radius: 9px; margin-bottom: 12px; }
-    .export-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-right: 4px; text-transform: uppercase; }
-    .exp-btn { background: #0d121b; border: 1px solid #1f2937; color: #e2e8f0; padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: 0.15s; }
-    .exp-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+      .brand-title {
+          font-size: 17px;
+          font-weight: 800;
+          letter-spacing: 0.6px;
+          color: #fff;
+      }
 
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th { text-align: left; padding: 11px 9px; color: var(--accent); border-bottom: 1px solid var(--border); font-size: 11px; text-transform: uppercase; background: #06090e; }
-    td { padding: 11px 9px; border-bottom: 1px solid #131923; vertical-align: middle; }
-    tr:hover td { background: rgba(0, 255, 212, 0.02); }
+          .brand-title span {
+              color: var(--accent);
+          }
 
-    .badge { padding: 3px 8px; border-radius: 5px; font-size: 10.5px; font-weight: 800; display: inline-block; }
-    .b-UPCOMING, .b-SCHEDULED, .b-OPEN { background: var(--blue-dim); color: var(--blue); }
-    .b-LIVE, .b-ACTIVE, .b-APPROVED, .b-SUCCESS { background: var(--accent-dim); color: var(--accent); }
-    .b-COMPLETED, .b-PENDING { background: var(--gold-dim); color: var(--gold); }
-    .b-DRAFT { background: #1e293b; color: #cbd5e1; }
-    .b-CANCELLED, .b-REJECTED, .b-BLOCKED, .b-FAILED { background: var(--danger-dim); color: var(--danger); }
+      .nav-scroll {
+          flex: 1;
+          overflow-y: auto;
+          padding: 10px;
+          -webkit-overflow-scrolling: touch;
+      }
 
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; z-index: 80; padding: 16px; }
-    .modal-box { background: var(--card); border: 1px solid var(--accent); border-radius: 15px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; padding: 22px; }
-    .hidden { display: none !important; }
-    .toast { position: fixed; bottom: 20px; right: 20px; z-index: 100; background: #070a0f; border: 1px solid var(--accent); color: #fff; padding: 12px 18px; border-radius: 10px; font-weight: 600; font-size: 13px; display: none; }
+      .nav-group-label {
+          font-size: 10px;
+          font-weight: 800;
+          color: var(--accent);
+          text-transform: uppercase;
+          letter-spacing: 1px;
+          padding: 11px 12px 4px;
+          opacity: 0.85;
+      }
 
-    @media (max-width: 920px) {
-      aside { transform: translateX(-100%); }
-      aside.open { transform: translateX(0); }
-      .main-wrap { margin-left: 0; }
-      .mobile-menu-btn { display: inline-block; }
-    }
+      .nav-item {
+          width: 100%;
+          background: transparent;
+          border: none;
+          color: var(--muted);
+          padding: 10px 12px;
+          border-radius: 9px;
+          text-align: left;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 2px;
+          transition: 0.15s;
+      }
+
+          .nav-item:hover {
+              background: rgba(0, 255, 212, 0.05);
+              color: #fff;
+          }
+
+          .nav-item.active {
+              background: var(--accent-dim);
+              color: var(--accent);
+              border-left: 3px solid var(--accent);
+              font-weight: 700;
+          }
+
+      .nav-pill {
+          font-size: 10px;
+          padding: 2px 7px;
+          border-radius: 99px;
+          background: var(--accent);
+          color: #000;
+          font-weight: 900;
+      }
+
+      .main-wrap {
+          flex: 1;
+          margin-left: 264px;
+          display: flex;
+          flex-direction: column;
+          min-width: 0;
+          width: calc(100% - 264px);
+          background: #000;
+      }
+
+      header {
+          position: sticky;
+          top: 0;
+          z-index: 30;
+          background: rgba(5, 7, 10, 0.96);
+          backdrop-filter: blur(12px);
+          border-bottom: 1px solid var(--border);
+          padding: 12px 24px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+      }
+
+      .mobile-menu-btn {
+          display: none;
+          background: var(--surface);
+          border: 1px solid var(--border);
+          color: var(--accent);
+          padding: 7px 11px;
+          border-radius: 8px;
+          cursor: pointer;
+          font-weight: 700;
+          flex-shrink: 0;
+      }
+
+      .content {
+          padding: 24px;
+          max-width: 1380px;
+          width: 100%;
+          margin: 0 auto;
+      }
+
+      .card {
+          background: var(--card);
+          border: 1px solid var(--border);
+          border-radius: 14px;
+          padding: 20px;
+          margin-bottom: 20px;
+      }
+
+      h2, h3, h4 {
+          margin: 0 0 14px;
+          font-weight: 700;
+      }
+
+      .kpi-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+          gap: 12px;
+          margin-bottom: 20px;
+      }
+
+      .kpi {
+          background: var(--card);
+          border: 1px solid var(--border);
+          border-radius: 12px;
+          padding: 15px;
+          position: relative;
+          overflow: hidden;
+      }
+
+          .kpi::after {
+              content: "";
+              position: absolute;
+              top: 0;
+              left: 0;
+              right: 0;
+              height: 2px;
+              background: linear-gradient(90deg, var(--accent), transparent);
+          }
+
+      .kpi-lbl {
+          font-size: 11px;
+          color: var(--muted);
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.4px;
+      }
+
+      .kpi-num {
+          font-size: 23px;
+          font-weight: 800;
+          margin-top: 6px;
+      }
+
+      .c-accent {
+          color: var(--accent);
+      }
+
+      .c-gold {
+          color: var(--gold);
+      }
+
+      .c-blue {
+          color: var(--blue);
+      }
+
+      .c-danger {
+          color: var(--danger);
+      }
+
+      .grid-3 {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+          gap: 13px;
+      }
+
+      .grid-2 {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          gap: 16px;
+      }
+
+      .subtabs {
+          display: flex;
+          gap: 6px;
+          flex-wrap: wrap;
+          background: var(--surface);
+          padding: 6px;
+          border-radius: 10px;
+          border: 1px solid var(--border);
+          margin-bottom: 18px;
+      }
+
+      .subtab {
+          background: transparent;
+          border: none;
+          color: var(--muted);
+          padding: 8px 13px;
+          border-radius: 7px;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+      }
+
+          .subtab.active {
+              background: var(--accent);
+              color: #000;
+          }
+
+      .mode-pills-bar {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+          margin-bottom: 16px;
+      }
+
+      .mode-pill-btn {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          color: var(--text);
+          padding: 8px 13px;
+          border-radius: 99px;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          transition: 0.15s;
+      }
+
+          .mode-pill-btn:hover {
+              border-color: var(--accent);
+          }
+
+          .mode-pill-btn.active {
+              background: var(--accent);
+              color: #000;
+              border-color: var(--accent);
+          }
+
+      .mode-pill-count {
+          background: rgba(255,255,255,0.12);
+          color: inherit;
+          padding: 1px 7px;
+          border-radius: 99px;
+          font-size: 11px;
+          font-weight: 800;
+      }
+
+      .mode-pill-btn.active .mode-pill-count {
+          background: rgba(0,0,0,0.2);
+          color: #000;
+      }
+
+      .user-hit-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+          gap: 10px;
+          margin-top: 12px;
+      }
+
+      .user-hit-card {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          padding: 11px 14px;
+          cursor: pointer;
+          transition: 0.15s;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+      }
+
+          .user-hit-card:hover, .user-hit-card.selected {
+              border-color: var(--accent);
+              background: rgba(0,255,212,0.06);
+          }
+
+      label {
+          display: block;
+          font-size: 11.5px;
+          color: var(--muted);
+          margin-bottom: 5px;
+          font-weight: 600;
+      }
+
+      input, select, textarea {
+          width: 100%;
+          background: #040609;
+          border: 1px solid var(--border);
+          color: var(--text);
+          padding: 9px 11px;
+          border-radius: 9px;
+          font-size: 13.5px;
+      }
+
+          input[type="file"] {
+              padding: 7px 9px;
+              font-size: 12px;
+              cursor: pointer;
+              color: var(--muted);
+          }
+
+              input[type="file"]::file-selector-button {
+                  background: var(--accent-dim);
+                  color: var(--accent);
+                  border: 1px solid rgba(0,255,212,0.35);
+                  padding: 4px 10px;
+                  border-radius: 6px;
+                  font-weight: 700;
+                  cursor: pointer;
+                  margin-right: 8px;
+              }
+
+          input:focus, select:focus, textarea:focus {
+              outline: none;
+              border-color: var(--accent);
+              box-shadow: 0 0 0 2px var(--accent-dim);
+          }
+
+      .upload-status {
+          font-size: 11px;
+          margin-top: 4px;
+          min-height: 15px;
+          font-weight: 600;
+      }
+
+      .img-preview {
+          width: 100%;
+          height: 88px;
+          object-fit: cover;
+          border-radius: 8px;
+          border: 1px solid var(--border);
+          margin-top: 6px;
+          background: #040609;
+          display: none;
+      }
+
+      .banner-slot-card {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 12px;
+          padding: 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+      }
+
+      .banner-slot-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+      }
+
+      .btn {
+          background: var(--accent);
+          color: #000;
+          border: none;
+          padding: 10px 16px;
+          border-radius: 9px;
+          font-weight: 800;
+          cursor: pointer;
+          font-size: 13px;
+          transition: 0.15s;
+      }
+
+          .btn:hover {
+              opacity: 0.9;
+              box-shadow: 0 0 12px var(--accent-glow);
+          }
+
+          .btn:disabled {
+              opacity: 0.55;
+              cursor: not-allowed;
+          }
+
+      .btn-gold {
+          background: var(--gold);
+          color: #000;
+      }
+
+      .btn-danger {
+          background: var(--danger-dim);
+          color: var(--danger);
+          border: 1px solid rgba(255,71,87,0.3);
+      }
+
+      .btn-dark {
+          background: #0f141d;
+          color: var(--text);
+          border: 1px solid var(--border);
+      }
+
+          .btn-dark:hover {
+              border-color: var(--accent);
+              color: var(--accent);
+              box-shadow: none;
+          }
+
+      .btn-sm {
+          padding: 6px 10px;
+          font-size: 11.5px;
+          border-radius: 7px;
+          white-space: nowrap;
+      }
+
+      .export-bar {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-wrap: wrap;
+          background: #05070b;
+          border: 1px solid var(--border);
+          padding: 6px 10px;
+          border-radius: 9px;
+          margin-bottom: 12px;
+      }
+
+      .export-label {
+          font-size: 11px;
+          font-weight: 700;
+          color: var(--muted);
+          margin-right: 4px;
+          text-transform: uppercase;
+      }
+
+      .exp-btn {
+          background: #0d121b;
+          border: 1px solid #1f2937;
+          color: #e2e8f0;
+          padding: 5px 10px;
+          border-radius: 6px;
+          font-size: 11.5px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: 0.15s;
+      }
+
+          .exp-btn:hover {
+              border-color: var(--accent);
+              color: var(--accent);
+              background: var(--accent-dim);
+          }
+
+      .table-wrap {
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          width: 100%;
+      }
+
+      table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 12.5px;
+      }
+
+      th {
+          text-align: left;
+          padding: 11px 9px;
+          color: var(--accent);
+          border-bottom: 1px solid var(--border);
+          font-size: 11px;
+          text-transform: uppercase;
+          background: #06090e;
+          white-space: nowrap;
+      }
+
+      td {
+          padding: 11px 9px;
+          border-bottom: 1px solid #131923;
+          vertical-align: middle;
+      }
+
+      tr:hover td {
+          background: rgba(0, 255, 212, 0.02);
+      }
+
+      .badge {
+          padding: 3px 8px;
+          border-radius: 5px;
+          font-size: 10.5px;
+          font-weight: 800;
+          display: inline-block;
+          white-space: nowrap;
+      }
+
+      .b-UPCOMING, .b-SCHEDULED, .b-OPEN {
+          background: var(--blue-dim);
+          color: var(--blue);
+      }
+
+      .b-LIVE, .b-ACTIVE, .b-APPROVED, .b-SUCCESS {
+          background: var(--accent-dim);
+          color: var(--accent);
+      }
+
+      .b-COMPLETED, .b-PENDING {
+          background: var(--gold-dim);
+          color: var(--gold);
+      }
+
+      .b-DRAFT {
+          background: #1e293b;
+          color: #cbd5e1;
+      }
+
+      .b-CANCELLED, .b-REJECTED, .b-BLOCKED, .b-FAILED {
+          background: var(--danger-dim);
+          color: var(--danger);
+      }
+
+      .modal-backdrop {
+          position: fixed;
+          inset: 0;
+          background: rgba(0,0,0,0.85);
+          backdrop-filter: blur(5px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 80;
+          padding: 16px;
+      }
+
+      .modal-box {
+          background: var(--card);
+          border: 1px solid var(--accent);
+          border-radius: 15px;
+          width: 100%;
+          max-width: 560px;
+          max-height: 90vh;
+          overflow-y: auto;
+          padding: 22px;
+      }
+
+      .hidden {
+          display: none !important;
+      }
+
+      .toast {
+          position: fixed;
+          bottom: 20px;
+          right: 20px;
+          z-index: 100;
+          background: #070a0f;
+          border: 1px solid var(--accent);
+          color: #fff;
+          padding: 12px 18px;
+          border-radius: 10px;
+          font-weight: 600;
+          font-size: 13px;
+          display: none;
+      }
+
+      /* Tablet & Mobile Drawer */
+      @media (max-width: 920px) {
+          aside {
+              width: 270px;
+              max-width: 82vw;
+              transform: translateX(-100%);
+              box-shadow: none;
+          }
+
+              aside.open {
+                  transform: translateX(0);
+                  box-shadow: 0 0 0 100vw rgba(0, 0, 0, 0.72);
+              }
+
+          .main-wrap {
+              margin-left: 0;
+              width: 100%;
+          }
+
+          .mobile-menu-btn {
+              display: inline-flex;
+              align-items: center;
+          }
+
+          header {
+              padding: 10px 14px;
+              flex-wrap: wrap;
+              gap: 8px;
+          }
+
+          #pageHeading {
+              font-size: 14.5px !important;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              max-width: 210px;
+          }
+
+          #adminEmailLabel {
+              display: none;
+          }
+
+          header > div:last-child {
+              width: 100%;
+              justify-content: space-between;
+              padding-top: 6px;
+              border-top: 1px solid var(--border);
+              gap: 6px;
+          }
+      }
+
+      /* Mobile Phone Optimization */
+      @media (max-width: 640px) {
+          .content {
+              padding: 12px;
+          }
+
+          .card {
+              padding: 14px;
+              border-radius: 12px;
+              margin-bottom: 14px;
+          }
+
+          h2 {
+              font-size: 18px;
+          }
+
+          h3 {
+              font-size: 15px;
+              margin-bottom: 10px;
+          }
+
+          /* 2 KPIs side-by-side on mobile */
+          .kpi-grid {
+              grid-template-columns: repeat(2, minmax(0, 1fr));
+              gap: 8px;
+              margin-bottom: 14px;
+          }
+
+          .kpi {
+              padding: 11px 10px;
+              border-radius: 10px;
+          }
+
+          .kpi-lbl {
+              font-size: 9.5px;
+              letter-spacing: 0.2px;
+          }
+
+          .kpi-num {
+              font-size: 18px;
+              margin-top: 4px;
+          }
+
+          /* Single column forms & cards */
+          .grid-2, .grid-3, .user-hit-grid {
+              grid-template-columns: 1fr;
+              gap: 10px;
+          }
+
+          /* Horizontal swipeable tabs & mode pills */
+          .subtabs, .mode-pills-bar {
+              flex-wrap: nowrap;
+              overflow-x: auto;
+              -webkit-overflow-scrolling: touch;
+              padding-bottom: 6px;
+              scrollbar-width: none;
+          }
+
+              .subtabs::-webkit-scrollbar, .mode-pills-bar::-webkit-scrollbar {
+                  display: none;
+              }
+
+          .subtab, .mode-pill-btn {
+              flex-shrink: 0;
+              white-space: nowrap;
+              padding: 7px 11px;
+              font-size: 11.5px;
+          }
+
+          /* Full width filter inputs on mobile */
+          #matchSearch, #matchStatusFilter, #userSearchInput, #refSearchInput, #tjCustomDate {
+              width: 100% !important;
+              max-width: 100% !important;
+          }
+
+          input, select, textarea {
+              font-size: 14px;
+              padding: 9px 10px;
+          }
+
+          /* Clean compact table cells */
+          th, td {
+              padding: 8px 7px;
+              font-size: 11.5px;
+              white-space: nowrap;
+          }
+
+          .modal-box {
+              padding: 15px;
+              max-height: 88vh;
+          }
+
+          .toast {
+              left: 12px;
+              right: 12px;
+              bottom: 12px;
+              text-align: center;
+          }
+      }
   </style>
 </head>
 <body>
@@ -215,6 +903,7 @@
     </header>
 
     <div class="content">
+      <!-- 1. DASHBOARD -->
       <section id="sec-dashboard" class="page-sec">
         <div class="kpi-grid">
           <div class="kpi"><div class="kpi-lbl">1. Total Users</div><div class="kpi-num" id="dTotalUsers">0</div></div>
@@ -249,6 +938,7 @@
         </div>
       </section>
 
+      <!-- 2. MATCHES & RESULTS -->
       <section id="sec-matches" class="page-sec hidden">
         <div class="subtabs">
           <button class="subtab active" data-msub="m-list">All & Filtered Matches</button>
@@ -268,7 +958,11 @@
           </div>
           <div class="export-bar">
             <span class="export-label">Export:</span>
-            <button class="exp-btn" onclick="exportData('tournaments','copy')">Copy</button><button class="exp-btn" onclick="exportData('tournaments','csv')">CSV</button><button class="exp-btn" onclick="exportData('tournaments','excel')">Excel</button><button class="exp-btn" onclick="exportData('tournaments','pdf')">PDF</button><button class="exp-btn" onclick="exportData('tournaments','print')">Print</button>
+            <button class="exp-btn" onclick="exportData('tournaments','copy')">Copy</button>
+            <button class="exp-btn" onclick="exportData('tournaments','csv')">CSV</button>
+            <button class="exp-btn" onclick="exportData('tournaments','excel')">Excel</button>
+            <button class="exp-btn" onclick="exportData('tournaments','pdf')">PDF</button>
+            <button class="exp-btn" onclick="exportData('tournaments','print')">Print</button>
           </div>
           <div class="table-wrap"><table><thead><tr><th>Match & Schedule</th><th>Mode & Map</th><th>Fee / Prize / Kill</th><th>Slots</th><th>Room Details</th><th>Status</th><th>Actions</th></tr></thead><tbody id="matchesTableBody"></tbody></table></div>
         </div>
@@ -330,6 +1024,7 @@
         </div>
       </section>
 
+      <!-- 3. TODAY'S MATCH JOINS -->
       <section id="sec-today-joins" class="page-sec hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
@@ -361,12 +1056,17 @@
           </div>
           <div class="export-bar">
             <span class="export-label">Export:</span>
-            <button class="exp-btn" onclick="exportData('todayJoinsExport','copy')">Copy</button><button class="exp-btn" onclick="exportData('todayJoinsExport','csv')">CSV</button><button class="exp-btn" onclick="exportData('todayJoinsExport','excel')">Excel</button><button class="exp-btn" onclick="exportData('todayJoinsExport','pdf')">PDF</button><button class="exp-btn" onclick="exportData('todayJoinsExport','print')">Print</button>
+            <button class="exp-btn" onclick="exportData('todayJoinsExport','copy')">Copy</button>
+            <button class="exp-btn" onclick="exportData('todayJoinsExport','csv')">CSV</button>
+            <button class="exp-btn" onclick="exportData('todayJoinsExport','excel')">Excel</button>
+            <button class="exp-btn" onclick="exportData('todayJoinsExport','pdf')">PDF</button>
+            <button class="exp-btn" onclick="exportData('todayJoinsExport','print')">Print</button>
           </div>
           <div class="table-wrap"><table><thead><tr><th>Slot & Time</th><th>Tournament & Mode</th><th>Real Name & Player ID</th><th>Firebase UID</th><th>FF IGN & UID</th><th>Entry Paid</th><th>Kills / Rank</th><th>Winnings & Net</th><th>Action</th></tr></thead><tbody id="tjTableBody"></tbody></table></div>
         </div>
       </section>
 
+      <!-- 4. GAME MODES -->
       <section id="sec-gamemodes" class="page-sec hidden">
         <div class="card">
           <h3 id="gmFormHeading">Add / Update Game Mode</h3>
@@ -386,6 +1086,7 @@
         </div>
       </section>
 
+      <!-- 5. BANNERS & MEDIA -->
       <section id="sec-banners" class="page-sec hidden">
         <div class="card">
           <h3>4 Home Screen Banners</h3>
@@ -409,6 +1110,7 @@
         </div>
       </section>
 
+      <!-- 6. FIND USER (360° HISTORY) -->
       <section id="sec-find-user" class="page-sec hidden">
         <div class="card">
           <h3>Find User — Complete 360° Data & Full History</h3>
@@ -446,13 +1148,18 @@
             </div>
             <div class="export-bar">
               <span class="export-label">Export:</span>
-              <button class="exp-btn" onclick="exportData('userHistoryExport','copy')">Copy</button><button class="exp-btn" onclick="exportData('userHistoryExport','csv')">CSV</button><button class="exp-btn" onclick="exportData('userHistoryExport','excel')">Excel</button><button class="exp-btn" onclick="exportData('userHistoryExport','pdf')">PDF</button><button class="exp-btn" onclick="exportData('userHistoryExport','print')">Print</button>
+              <button class="exp-btn" onclick="exportData('userHistoryExport','copy')">Copy</button>
+              <button class="exp-btn" onclick="exportData('userHistoryExport','csv')">CSV</button>
+              <button class="exp-btn" onclick="exportData('userHistoryExport','excel')">Excel</button>
+              <button class="exp-btn" onclick="exportData('userHistoryExport','pdf')">PDF</button>
+              <button class="exp-btn" onclick="exportData('userHistoryExport','print')">Print</button>
             </div>
             <div class="table-wrap"><table><thead id="fuHistoryHead"></thead><tbody id="fuHistoryBody"></tbody></table></div>
           </div>
         </div>
       </section>
 
+      <!-- 7. USERS & DEVICES -->
       <section id="sec-users" class="page-sec hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
@@ -461,12 +1168,17 @@
           </div>
           <div class="export-bar">
             <span class="export-label">Export:</span>
-            <button class="exp-btn" onclick="exportData('users','copy')">Copy</button><button class="exp-btn" onclick="exportData('users','csv')">CSV</button><button class="exp-btn" onclick="exportData('users','excel')">Excel</button><button class="exp-btn" onclick="exportData('users','pdf')">PDF</button><button class="exp-btn" onclick="exportData('users','print')">Print</button>
+            <button class="exp-btn" onclick="exportData('users','copy')">Copy</button>
+            <button class="exp-btn" onclick="exportData('users','csv')">CSV</button>
+            <button class="exp-btn" onclick="exportData('users','excel')">Excel</button>
+            <button class="exp-btn" onclick="exportData('users','pdf')">PDF</button>
+            <button class="exp-btn" onclick="exportData('users','print')">Print</button>
           </div>
           <div class="table-wrap"><table><thead><tr><th>Profile Name & Player ID</th><th>Firebase UID & FF Details</th><th>Wallet Balance</th><th>Device</th><th>Status</th><th>Controls</th></tr></thead><tbody id="usersBody"></tbody></table></div>
         </div>
       </section>
 
+      <!-- 8. WALLET -->
       <section id="sec-wallet" class="page-sec hidden">
         <div class="card">
           <h3>Manual Wallet Adjustment</h3>
@@ -483,12 +1195,17 @@
           <h3>Wallet Transaction History</h3>
           <div class="export-bar">
             <span class="export-label">Export:</span>
-            <button class="exp-btn" onclick="exportData('transactions','copy')">Copy</button><button class="exp-btn" onclick="exportData('transactions','csv')">CSV</button><button class="exp-btn" onclick="exportData('transactions','excel')">Excel</button><button class="exp-btn" onclick="exportData('transactions','pdf')">PDF</button><button class="exp-btn" onclick="exportData('transactions','print')">Print</button>
+            <button class="exp-btn" onclick="exportData('transactions','copy')">Copy</button>
+            <button class="exp-btn" onclick="exportData('transactions','csv')">CSV</button>
+            <button class="exp-btn" onclick="exportData('transactions','excel')">Excel</button>
+            <button class="exp-btn" onclick="exportData('transactions','pdf')">PDF</button>
+            <button class="exp-btn" onclick="exportData('transactions','print')">Print</button>
           </div>
           <div class="table-wrap"><table><thead><tr><th>Tx ID</th><th>User ID</th><th>Type & Bucket</th><th>Amount</th><th>Note</th><th>Time</th></tr></thead><tbody id="txLedgerBody"></tbody></table></div>
         </div>
       </section>
 
+      <!-- 9. PAYMENTS & DEPOSITS -->
       <section id="sec-deposits" class="page-sec hidden">
         <div class="card">
           <h3>Payment Gateway & Wallet Limits (<code>appConfig/payment</code>)</h3>
@@ -505,6 +1222,7 @@
         </div>
       </section>
 
+      <!-- 10. WITHDRAWALS -->
       <section id="sec-withdrawals" class="page-sec hidden">
         <div class="card">
           <h3>Withdrawal Requests</h3>
@@ -512,6 +1230,7 @@
         </div>
       </section>
 
+      <!-- 11. BONUS -->
       <section id="sec-bonus" class="page-sec hidden">
         <div class="card">
           <h3>First Deposit Bonus Settings</h3>
@@ -524,6 +1243,7 @@
         </div>
       </section>
 
+      <!-- 12. REFERRALS -->
       <section id="sec-referrals" class="page-sec hidden">
         <div class="kpi-grid">
           <div class="kpi"><div class="kpi-lbl">Total Valid Referrals</div><div class="kpi-num c-accent" id="refKpiTotal">0</div></div>
@@ -552,6 +1272,7 @@
         </div>
       </section>
 
+      <!-- 13. NOTIFICATIONS -->
       <section id="sec-notifications" class="page-sec hidden">
         <div class="card">
           <h3>Send Notification</h3>
@@ -565,6 +1286,7 @@
         </div>
       </section>
 
+      <!-- 14. ANNOUNCEMENTS -->
       <section id="sec-announcements" class="page-sec hidden">
         <div class="card">
           <h3>Home Screen Announcements</h3>
@@ -577,6 +1299,7 @@
         <div class="card"><div class="table-wrap"><table><thead><tr><th>Message</th><th>Status</th><th>Action</th></tr></thead><tbody id="annBody"></tbody></table></div></div>
       </section>
 
+      <!-- 15. SUPPORT -->
       <section id="sec-support" class="page-sec hidden">
         <div class="card">
           <h3>Customer Support Tickets</h3>
@@ -584,6 +1307,7 @@
         </div>
       </section>
 
+      <!-- 16. STAFF -->
       <section id="sec-staff" class="page-sec hidden">
         <div class="card">
           <h3>Add Staff / Host Account</h3>
@@ -597,10 +1321,12 @@
         <div class="card"><div class="table-wrap"><table><thead><tr><th>UID</th><th>Name</th><th>Role</th><th>Action</th></tr></thead><tbody id="staffBody"></tbody></table></div></div>
       </section>
 
+      <!-- 17. REPORTS -->
       <section id="sec-reports" class="page-sec hidden">
         <div class="card"><h3>Reports & Data Export</h3><div class="grid-2" id="reportsCardsGrid"></div></div>
       </section>
 
+      <!-- 18. APP SETTINGS -->
       <section id="sec-settings" class="page-sec hidden">
         <div class="card">
           <h3>App Settings (<code>appConfig/general</code>)</h3>
@@ -636,6 +1362,7 @@
         </div>
       </section>
 
+      <!-- 19. AUDIT LOGS -->
       <section id="sec-logs" class="page-sec hidden">
         <div class="card">
           <h3>Security & Audit Logs</h3>
@@ -646,6 +1373,7 @@
   </div>
 </div>
 
+<!-- ROOM MODAL -->
 <div id="roomModal" class="modal-backdrop hidden">
   <div class="modal-box">
     <h3 id="rmTitle">Manage Match Room</h3>
@@ -668,11 +1396,13 @@
 <div id="toast" class="toast"></div>
 
 <script>
-  const errEl = document.getElementById("loginError");
-  if (typeof window.firebase === "undefined" || !firebase.auth || !firebase.firestore) {
-    errEl.textContent = "Firebase SDK load nahi ho paya (cdn.jsdelivr.net blocked). AdBlocker/DNS off karke refresh karein.";
-  } else {
-    const LOGO_URL = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiDIo9pcJ-dWmed4r7kpOpMz3TGFPL5TqJBZZD3aiGInWNIZD9M0yGZ5uhuDAO-djRC-9pfOAuz1pI_WOueCivILrlN0k1aenLR1kPjkb6dbSMPRa3_B7F7mIipEYltp-xUgOX3hMDTFq_JhtUfi60tybLTy_IKceTkZcPcN-DHFUSp0oTF-E52LDb1wtU/s1600/logo.png";
+  (function () {
+    const errEl = document.getElementById("loginError");
+    if (typeof window.firebase === "undefined" || !firebase.auth || !firebase.firestore) {
+      errEl.textContent = "Firebase SDK load nahi ho paya (cdn.jsdelivr.net blocked). AdBlocker/DNS off karke refresh karein.";
+      return;
+    }
+
     const CLOUDINARY_CLOUD_NAME = "oh30u4mp";
     const CLOUDINARY_UPLOAD_PRESET = "fraghexa_preset";
     const DEFAULT_GAME_MODES = [
@@ -700,20 +1430,38 @@
       appId: "1:200443531647:web:e9c9554ef523074a0f8a4a"
     };
 
-    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
     const auth = firebase.auth();
     const db = firebase.firestore();
     const FieldValue = firebase.firestore.FieldValue;
 
-    let currentAdmin = null, listenersStarted = false;
-    let store = { tournaments: [], users: [], participations: [], transactions: [], withdrawals: [], deposits: [], gameModes: [], banners: [], announcements: [], support: [], staff: [], logs: [], currentParticipants: [], referrals: [], todayJoinsExport: [], userHistoryExport: [] };
-    let settlementPlayers = [], settlementMatch = null;
-    let fourBannersState = [{ title: "Banner 1", imageUrl: "", clickLink: "", active: true }, { title: "Banner 2", imageUrl: "", clickLink: "", active: true }, { title: "Banner 3", imageUrl: "", clickLink: "", active: true }, { title: "Banner 4", imageUrl: "", clickLink: "", active: true }];
-    let tjDateRange = "TODAY", tjSelectedMode = "ALL", tjSelectedTournament = "ALL";
-    let inspectedUserId = "", inspectedHistoryTab = "matches";
+    let currentAdmin = null;
+    let listenersStarted = false;
+    let store = {
+      tournaments: [], users: [], participations: [], transactions: [],
+      withdrawals: [], deposits: [], gameModes: [], banners: [],
+      announcements: [], support: [], staff: [], logs: [],
+      referrals: [], todayJoinsExport: [], userHistoryExport: []
+    };
+    let settlementPlayers = [];
+    let settlementMatch = null;
+    let fourBannersState = [
+      { title: "Banner 1", imageUrl: "", clickLink: "", active: true },
+      { title: "Banner 2", imageUrl: "", clickLink: "", active: true },
+      { title: "Banner 3", imageUrl: "", clickLink: "", active: true },
+      { title: "Banner 4", imageUrl: "", clickLink: "", active: true }
+    ];
+    let tjDateRange = "TODAY";
+    let tjSelectedMode = "ALL";
+    let tjSelectedTournament = "ALL";
+    let inspectedUserId = "";
+    let inspectedHistoryTab = "matches";
 
     const ROLE_SECTIONS = {
-      SUPER_ADMIN: null, ADMIN: null,
+      SUPER_ADMIN: null,
+      ADMIN: null,
       MATCH_MANAGER: ["sec-dashboard", "sec-matches", "sec-today-joins", "sec-gamemodes"],
       RESULT_MANAGER: ["sec-dashboard", "sec-matches", "sec-today-joins"],
       PAYMENT_MANAGER: ["sec-dashboard", "sec-find-user", "sec-wallet", "sec-deposits", "sec-withdrawals", "sec-reports"],
@@ -721,612 +1469,1546 @@
       NOTIF_MANAGER: ["sec-dashboard", "sec-banners", "sec-notifications", "sec-announcements"]
     };
 
-    const toast = (msg, err = false) => {
+    function toast(msg, err = false) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.style.borderColor = err ? "var(--danger)" : "var(--accent)";
       el.style.display = "block";
-      setTimeout(() => (el.style.display = "none"), 3400);
+      setTimeout(function () { el.style.display = "none"; }, 3400);
+    }
+
+    function getUserPlayerId(u, fallback) {
+      if (u && u.referralCode && String(u.referralCode).trim()) {
+        return String(u.referralCode).trim().toUpperCase();
+      }
+      const id = (u && u.id) || fallback || "";
+      return id ? "FH" + id.slice(0, 6).toUpperCase() : "-";
+    }
+
+    function getUserRealName(u) {
+      if (!u) return "Unknown";
+      const full = (u.fullName || ((u.firstName || "") + " " + (u.lastName || ""))).trim();
+      return full || u.username || "Player";
+    }
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "\x26amp;")
+        .replace(/</g, "\x26lt;")
+        .replace(/>/g, "\x26gt;")
+        .replace(/"/g, "\x26quot;");
+    }
+
+    window.copyText = async function (txt, label) {
+      try {
+        await navigator.clipboard.writeText(txt);
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      toast((label || "Copied") + ": " + txt);
     };
 
-    const getUserPlayerId = (u, fallback = "") => u?.referralCode?.trim() ? u.referralCode.trim().toUpperCase() : ((u?.id || fallback) ? `FH${(u?.id || fallback).slice(0, 6).toUpperCase()}` : "-");
-    const getUserRealName = (u) => !u ? "Unknown" : ((u.fullName || `${u.firstName || ""} ${u.lastName || ""}`).trim() || u.username || "Player");
-    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-    window.copyText = async (txt, label = "Copied") => {
-      try { await navigator.clipboard.writeText(txt); } catch (_) { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); }
-      toast(`${label}: ${txt}`);
+    window.switchSection = function (secId) {
+      const btn = document.querySelector('.nav-item[data-sec="' + secId + '"]');
+      if (btn) btn.click();
     };
-    window.switchSection = (secId) => document.querySelector(`.nav-item[data-sec="${secId}"]`)?.click();
 
     async function uploadToCloudinary(file) {
       const fd = new FormData();
       fd.append("file", file);
       fd.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, { method: "POST", body: fd });
+      const res = await fetch("https://api.cloudinary.com/v1_1/" + CLOUDINARY_CLOUD_NAME + "/image/upload", {
+        method: "POST",
+        body: fd
+      });
       const data = await res.json();
-      if (!data.secure_url) throw new Error(data.error?.message || "Upload failed");
+      if (!data.secure_url) {
+        throw new Error((data.error && data.error.message) || "Upload failed");
+      }
       return data.secure_url;
     }
 
     function bindImagePicker(fId, uId, pId, sId) {
-      const fi = document.getElementById(fId), ui = document.getElementById(uId), pi = document.getElementById(pId), sd = document.getElementById(sId);
+      const fi = document.getElementById(fId);
+      const ui = document.getElementById(uId);
+      const pi = document.getElementById(pId);
+      const sd = document.getElementById(sId);
       if (!fi || !ui) return;
-      ui.addEventListener("input", () => { if (pi) { pi.src = ui.value.trim(); pi.style.display = ui.value.trim() ? "block" : "none"; } });
-      fi.addEventListener("change", async () => {
-        const file = fi.files[0]; if (!file) return;
-        if (sd) { sd.style.color = "var(--gold)"; sd.textContent = "Uploading..."; }
+
+      ui.addEventListener("input", function () {
+        if (pi) {
+          pi.src = ui.value.trim();
+          pi.style.display = ui.value.trim() ? "block" : "none";
+        }
+      });
+
+      fi.addEventListener("change", async function () {
+        const file = fi.files[0];
+        if (!file) return;
+        if (sd) {
+          sd.style.color = "var(--gold)";
+          sd.textContent = "Uploading...";
+        }
         try {
           const url = await uploadToCloudinary(file);
           ui.value = url;
-          if (pi) { pi.src = url; pi.style.display = "block"; }
-          if (sd) { sd.style.color = "var(--accent)"; sd.textContent = "Uploaded ✓"; }
+          if (pi) {
+            pi.src = url;
+            pi.style.display = "block";
+          }
+          if (sd) {
+            sd.style.color = "var(--accent)";
+            sd.textContent = "Uploaded ✓";
+          }
           toast("Image uploaded!");
-        } catch (e) { if (sd) { sd.style.color = "var(--danger)"; sd.textContent = e.message; } toast(e.message, true); }
+        } catch (e) {
+          if (sd) {
+            sd.style.color = "var(--danger)";
+            sd.textContent = e.message;
+          }
+          toast(e.message, true);
+        }
       });
     }
 
-    [["fBannerFile","fBannerUrl","fBannerPreview","fBannerStatus"],["gmImageFile","gmImage","gmImagePreview","gmImageStatus"],["bnFile","bnUrl","bnPreview","bnStatus"],["shotHomeFile","shotHomeUrl","shotHomePreview","shotHomeStatus"],["shotWalletFile","shotWalletUrl","shotWalletPreview","shotWalletStatus"],["shotAddFile","shotAddUrl","shotAddPreview","shotAddStatus"],["shotWithdrawFile","shotWithdrawUrl","shotWithdrawPreview","shotWithdrawStatus"],["shotSupportFile","shotSupportUrl","shotSupportPreview","shotSupportStatus"]].forEach(a => bindImagePicker(...a));
+    [
+      ["fBannerFile", "fBannerUrl", "fBannerPreview", "fBannerStatus"],
+      ["gmImageFile", "gmImage", "gmImagePreview", "gmImageStatus"],
+      ["bnFile", "bnUrl", "bnPreview", "bnStatus"],
+      ["shotHomeFile", "shotHomeUrl", "shotHomePreview", "shotHomeStatus"],
+      ["shotWalletFile", "shotWalletUrl", "shotWalletPreview", "shotWalletStatus"],
+      ["shotAddFile", "shotAddUrl", "shotAddPreview", "shotAddStatus"],
+      ["shotWithdrawFile", "shotWithdrawUrl", "shotWithdrawPreview", "shotWithdrawStatus"],
+      ["shotSupportFile", "shotSupportUrl", "shotSupportPreview", "shotSupportStatus"]
+    ].forEach(function (arr) {
+      bindImagePicker(arr[0], arr[1], arr[2], arr[3]);
+    });
 
     function renderFourBannersGrid() {
-      document.getElementById("homeFourBannersGrid").innerHTML = fourBannersState.map((b, i) => `
-        <div class="banner-slot-card">
-          <div class="banner-slot-head"><strong style="color:var(--accent);font-size:13px;">Home Banner #${i+1}</strong><label style="display:flex;align-items:center;gap:6px;margin:0;"><input type="checkbox" id="hbActive_${i}" ${b.active!==false?"checked":""} style="width:auto;" />Active</label></div>
-          <input type="file" id="hbFile_${i}" accept="image/*" /><div id="hbStatus_${i}" class="upload-status"></div>
-          <input id="hbUrl_${i}" value="${b.imageUrl||""}" placeholder="Image URL" /><img id="hbPreview_${i}" class="img-preview" src="${b.imageUrl||""}" style="display:${b.imageUrl?"block":"none"};" />
-          <div class="grid-2" style="gap:8px;"><input id="hbTitle_${i}" value="${b.title||`Banner ${i+1}`}" placeholder="Title" /><input id="hbLink_${i}" value="${b.clickLink||""}" placeholder="Action Link" /></div>
-        </div>`).join("");
-      for (let i = 0; i < 4; i++) bindImagePicker(`hbFile_${i}`, `hbUrl_${i}`, `hbPreview_${i}`, `hbStatus_${i}`);
+      document.getElementById("homeFourBannersGrid").innerHTML = fourBannersState.map(function (b, i) {
+        return '<div class="banner-slot-card">' +
+          '<div class="banner-slot-head"><strong style="color:var(--accent);font-size:13px;">Home Banner #' + (i + 1) + '</strong>' +
+          '<label style="display:flex;align-items:center;gap:6px;margin:0;"><input type="checkbox" id="hbActive_' + i + '" ' + (b.active !== false ? "checked" : "") + ' style="width:auto;" />Active</label></div>' +
+          '<input type="file" id="hbFile_' + i + '" accept="image/*" /><div id="hbStatus_' + i + '" class="upload-status"></div>' +
+          '<input id="hbUrl_' + i + '" value="' + esc(b.imageUrl || "") + '" placeholder="Image URL" />' +
+          '<img id="hbPreview_' + i + '" class="img-preview" src="' + esc(b.imageUrl || "") + '" style="display:' + (b.imageUrl ? "block" : "none") + ';" />' +
+          '<div class="grid-2" style="gap:8px;"><input id="hbTitle_' + i + '" value="' + esc(b.title || ("Banner " + (i + 1))) + '" placeholder="Title" />' +
+          '<input id="hbLink_' + i + '" value="' + esc(b.clickLink || "") + '" placeholder="Action Link" /></div>' +
+          '</div>';
+      }).join("");
+      for (let i = 0; i < 4; i++) {
+        bindImagePicker("hbFile_" + i, "hbUrl_" + i, "hbPreview_" + i, "hbStatus_" + i);
+      }
     }
 
-    document.getElementById("btnSaveFourBanners").onclick = async () => {
-      const updated = [], batch = db.batch();
+    document.getElementById("btnSaveFourBanners").onclick = async function () {
+      const updated = [];
+      const batch = db.batch();
       for (let i = 0; i < 4; i++) {
-        const title = document.getElementById(`hbTitle_${i}`).value.trim() || `Banner ${i+1}`;
-        const imageUrl = document.getElementById(`hbUrl_${i}`).value.trim();
-        const clickLink = document.getElementById(`hbLink_${i}`).value.trim();
-        const active = document.getElementById(`hbActive_${i}`).checked;
-        updated.push({ title, imageUrl, clickLink, active, order: i+1 });
-        const ref = db.collection("banners").doc(`home_banner_${i+1}`);
-        if (imageUrl) batch.set(ref, { id: `home_banner_${i+1}`, title, imageUrl, clickLink, order: i+1, isActive: active }, { merge: true });
-        else batch.delete(ref);
+        const title = document.getElementById("hbTitle_" + i).value.trim() || ("Banner " + (i + 1));
+        const imageUrl = document.getElementById("hbUrl_" + i).value.trim();
+        const clickLink = document.getElementById("hbLink_" + i).value.trim();
+        const active = document.getElementById("hbActive_" + i).checked;
+        updated.push({ title: title, imageUrl: imageUrl, clickLink: clickLink, active: active, order: i + 1 });
+        const ref = db.collection("banners").doc("home_banner_" + (i + 1));
+        if (imageUrl) {
+          batch.set(ref, { id: "home_banner_" + (i + 1), title: title, imageUrl: imageUrl, clickLink: clickLink, order: i + 1, isActive: active }, { merge: true });
+        } else {
+          batch.delete(ref);
+        }
       }
       batch.set(db.collection("appConfig").doc("homeBanners"), { banners: updated, updatedAt: Date.now() }, { merge: true });
-      await batch.commit(); fourBannersState = updated; toast("4 Home Banners saved!");
+      await batch.commit();
+      fourBannersState = updated;
+      toast("4 Home Banners saved!");
     };
 
     function applyRolePermissions(role) {
       const allowed = ROLE_SECTIONS[role];
-      document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("hidden", allowed && !allowed.includes(b.dataset.sec)));
+      document.querySelectorAll(".nav-item").forEach(function (b) {
+        const hide = allowed && allowed.indexOf(b.dataset.sec) === -1;
+        b.classList.toggle("hidden", !!hide);
+      });
     }
 
     document.getElementById("reportsCardsGrid").innerHTML = [
-      { key: "users", title: "Registered Users Report" }, { key: "todayJoinsExport", title: "Tournament Joins Report" },
-      { key: "tournaments", title: "Tournaments Report" }, { key: "transactions", title: "Wallet Transactions Report" },
-      { key: "deposits", title: "Payments & Deposits Report" }, { key: "withdrawals", title: "Withdrawals Report" },
-      { key: "referrals", title: "Referrals Leaderboard Report" }, { key: "logs", title: "Security & Audit Logs" }
-    ].map(r => `<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;"><h4 style="margin:0 0 10px;color:var(--accent);">${r.title}</h4><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="exp-btn" onclick="exportData('${r.key}','copy')">Copy</button><button class="exp-btn" onclick="exportData('${r.key}','csv')">CSV</button><button class="exp-btn" onclick="exportData('${r.key}','excel')">Excel</button><button class="exp-btn" onclick="exportData('${r.key}','pdf')">PDF</button><button class="exp-btn" onclick="exportData('${r.key}','print')">Print</button></div></div>`).join("");
+      { key: "users", title: "Registered Users Report" },
+      { key: "todayJoinsExport", title: "Tournament Joins Report" },
+      { key: "tournaments", title: "Tournaments Report" },
+      { key: "transactions", title: "Wallet Transactions Report" },
+      { key: "deposits", title: "Payments & Deposits Report" },
+      { key: "withdrawals", title: "Withdrawals Report" },
+      { key: "referrals", title: "Referrals Leaderboard Report" },
+      { key: "logs", title: "Security & Audit Logs" }
+    ].map(function (r) {
+      return '<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;">' +
+        '<h4 style="margin:0 0 10px;color:var(--accent);">' + r.title + '</h4>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        '<button class="exp-btn" onclick="exportData(\'' + r.key + '\',\'copy\')">Copy</button>' +
+        '<button class="exp-btn" onclick="exportData(\'' + r.key + '\',\'csv\')">CSV</button>' +
+        '<button class="exp-btn" onclick="exportData(\'' + r.key + '\',\'excel\')">Excel</button>' +
+        '<button class="exp-btn" onclick="exportData(\'' + r.key + '\',\'pdf\')">PDF</button>' +
+        '<button class="exp-btn" onclick="exportData(\'' + r.key + '\',\'print\')">Print</button>' +
+        '</div></div>';
+    }).join("");
 
-    window.exportData = async (key, format) => {
+    window.exportData = async function (key, format) {
       const raw = store[key] || [];
-      if (!raw.length) return toast(`No data in ${key} to export.`, true);
-      const rows = raw.map(item => {
+      if (!raw.length) return toast("No data in " + key + " to export.", true);
+      const rows = raw.map(function (item) {
         const c = {};
-        Object.keys(item).forEach(k => {
+        Object.keys(item).forEach(function (k) {
           const v = item[k];
-          c[k] = (v !== null && typeof v === "object") ? JSON.stringify(v) : ((k.toLowerCase().includes("time") || k.toLowerCase().includes("at")) && typeof v === "number" && v > 1e12 ? new Date(v).toLocaleString() : (v ?? ""));
+          if (v !== null && typeof v === "object") {
+            c[k] = JSON.stringify(v);
+          } else if ((k.toLowerCase().indexOf("time") !== -1 || k.toLowerCase().indexOf("at") !== -1) && typeof v === "number" && v > 1e12) {
+            c[k] = new Date(v).toLocaleString();
+          } else {
+            c[k] = v == null ? "" : v;
+          }
         });
         return c;
       });
-      const headers = Array.from(new Set(rows.flatMap(r => Object.keys(r))));
+      const headers = Array.from(new Set(rows.flatMap(function (r) { return Object.keys(r); })));
       const dateTag = new Date().toISOString().slice(0, 10);
+
       if (format === "copy") {
-        const tsv = [headers.join("\t"), ...rows.map(r => headers.map(h => String(r[h] ?? "").replace(/\t|\n/g, " ")).join("\t"))].join("\n");
-        await copyText(tsv, `Copied ${rows.length} rows`);
+        const tsv = [headers.join("\t")].concat(rows.map(function (r) {
+          return headers.map(function (h) { return String(r[h] == null ? "" : r[h]).replace(/\t|\n/g, " "); }).join("\t");
+        })).join("\n");
+        await window.copyText(tsv, "Copied " + rows.length + " rows");
       } else if (format === "csv") {
-        const csv = "\uFEFF" + [headers.join(","), ...rows.map(r => headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
-        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" })); a.download = `fraghexa_${key}_${dateTag}.csv`; a.click();
+        const csv = "\uFEFF" + [headers.join(",")].concat(rows.map(function (r) {
+          return headers.map(function (h) { return '"' + String(r[h] == null ? "" : r[h]).replace(/"/g, '""') + '"'; }).join(",");
+        })).join("\n");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+        a.download = "fraghexa_" + key + "_" + dateTag + ".csv";
+        a.click();
       } else if (format === "excel") {
-        const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table border="1"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${headers.map(h=>`<td>${r[h]??""}</td>`).join("")}</tr>`).join("")}</tbody></table></body></html>`;
-        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([html], { type: "application/vnd.ms-excel" })); a.download = `fraghexa_${key}_${dateTag}.xls`; a.click();
+        const html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table border="1"><thead><tr>' +
+          headers.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+          "</tr></thead><tbody>" +
+          rows.map(function (r) { return "<tr>" + headers.map(function (h) { return "<td>" + esc(r[h]) + "</td>"; }).join("") + "</tr>"; }).join("") +
+          "</tbody></table></body></html>";
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([html], { type: "application/vnd.ms-excel" }));
+        a.download = "fraghexa_" + key + "_" + dateTag + ".xls";
+        a.click();
       } else {
         const win = window.open("", "_blank", "width=1000,height=720");
         if (!win) return toast("Allow popups for Print/PDF", true);
-        win.document.write(`<html><head><title>${key}</title><style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse;font-size:11px}th{background:#000;color:#00ffd4;padding:6px;border:1px solid #333}td{padding:5px;border:1px solid #ccc}</style></head><body><h2>FRAG HEXA — ${key.toUpperCase()}</h2><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${headers.map(h=>`<td>${r[h]??""}</td>`).join("")}</tr>`).join("")}</tbody></table><script>window.onload=()=>window.print();<\/script></body></html>`);
+        win.document.write(
+          "<html><head><title>" + esc(key) + "</title>" +
+          "<style>body{font-family:Arial;padding:20px}table{width:100%;border-collapse:collapse;font-size:11px}th{background:#000;color:#00ffd4;padding:6px;border:1px solid #333}td{padding:5px;border:1px solid #ccc}</style>" +
+          "</head><body><h2>FRAG HEXA — " + esc(key.toUpperCase()) + "</h2><table><thead><tr>" +
+          headers.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+          "</tr></thead><tbody>" +
+          rows.map(function (r) { return "<tr>" + headers.map(function (h) { return "<td>" + esc(r[h]) + "</td>"; }).join("") + "</tr>"; }).join("") +
+          "</tbody></table><script>window.onload=function(){window.print();};<\/script></body></html>"
+        );
         win.document.close();
       }
     };
 
     async function logAudit(action, details) {
-      try { const ref = db.collection("auditLogs").doc(); await ref.set({ id: ref.id, adminEmail: currentAdmin?.email || "admin", adminUid: currentAdmin?.uid || "", action, details, timestamp: Date.now() }); } catch (_) {}
+      try {
+        const ref = db.collection("auditLogs").doc();
+        await ref.set({
+          id: ref.id,
+          adminEmail: (currentAdmin && currentAdmin.email) || "admin",
+          adminUid: (currentAdmin && currentAdmin.uid) || "",
+          action: action,
+          details: details,
+          timestamp: Date.now()
+        });
+      } catch (_) {}
     }
 
-    document.getElementById("btnToggleMenu").onclick = () => document.getElementById("sidebar").classList.toggle("open");
-    document.querySelectorAll(".nav-item").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".page-sec").forEach(s => s.classList.add("hidden"));
+    document.getElementById("btnToggleMenu").onclick = function () {
+      document.getElementById("sidebar").classList.toggle("open");
+    };
+
+    document.querySelectorAll(".nav-item").forEach(function (btn) {
+      btn.onclick = function () {
+        document.querySelectorAll(".nav-item").forEach(function (b) { b.classList.remove("active"); });
+        document.querySelectorAll(".page-sec").forEach(function (s) { s.classList.add("hidden"); });
         btn.classList.add("active");
         document.getElementById(btn.dataset.sec).classList.remove("hidden");
         document.getElementById("pageHeading").textContent = btn.textContent.replace(/\d+$/, "").trim();
         document.getElementById("sidebar").classList.remove("open");
       };
     });
-    document.querySelectorAll(".subtab[data-msub]").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll(".subtab[data-msub]").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".m-panel").forEach(p => p.classList.add("hidden"));
+
+    document.querySelectorAll(".subtab[data-msub]").forEach(function (btn) {
+      btn.onclick = function () {
+        document.querySelectorAll(".subtab[data-msub]").forEach(function (b) { b.classList.remove("active"); });
+        document.querySelectorAll(".m-panel").forEach(function (p) { p.classList.add("hidden"); });
         btn.classList.add("active");
         document.getElementById(btn.dataset.msub).classList.remove("hidden");
       };
     });
 
-    auth.onAuthStateChanged(async (user) => {
-      const loginScreen = document.getElementById("loginScreen"), appLayout = document.getElementById("appLayout");
-      if (!user) { appLayout.style.display = "none"; loginScreen.style.display = "flex"; return; }
-      try {
-        const snap = await db.collection("admins").doc(user.uid).get();
-        if (!snap.exists) { errEl.textContent = "Access Denied: UID (" + user.uid + ") is not in 'admins'."; await auth.signOut(); return; }
-        const role = snap.data().role || "SUPER_ADMIN";
-        currentAdmin = { uid: user.uid, email: user.email, role };
-        applyRolePermissions(role);
-        loginScreen.style.display = "none"; appLayout.style.display = "flex";
-        document.getElementById("adminEmailLabel").textContent = user.email;
-        document.getElementById("adminBadge").textContent = role;
-        if (!listenersStarted) {
-          listenersStarted = true;
-          logAudit("ADMIN_LOGIN", `Signed in as ${user.email}`);
-          renderFourBannersGrid(); renderGameModes(); syncMatchModeDropdowns(); bindAllCollections();
-        }
-      } catch (e) { errEl.textContent = "Error: " + e.message; }
-    });
-
-    async function doLogin() {
-      const btn = document.getElementById("btnLogin");
-      const email = document.getElementById("loginEmail").value.trim(), pass = document.getElementById("loginPass").value;
-      errEl.textContent = "";
-      if (!email || !pass) { errEl.textContent = "Enter email & password."; return; }
-      btn.disabled = true; btn.textContent = "Signing in...";
-      try { await auth.signInWithEmailAndPassword(email, pass); } catch (e) { errEl.textContent = e.message; }
-      finally { btn.disabled = false; btn.textContent = "Sign In"; }
-    }
-    document.getElementById("btnLogin").onclick = doLogin;
-    document.getElementById("loginPass").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
-    document.getElementById("btnLogout").onclick = () => auth.signOut();
-
-    function bindAllCollections() {
-      const snap = (c, cb) => db.collection(c).onSnapshot(cb, err => console.warn(c, err.message));
-      snap("tournaments", s => { store.tournaments = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.matchTimestamp||0)-(a.matchTimestamp||0)); renderMatches(); renderTodayJoins(); refreshDashboard(); if (inspectedUserId) renderInspectedUser(); });
-      snap("users", s => { store.users = s.docs.map(d => ({ id: d.id, ...d.data() })); renderUsers(); renderReferrals(); renderTodayJoins(); refreshDashboard(); if (inspectedUserId) renderInspectedUser(); });
-      snap("participations", s => { store.participations = s.docs.map(d => ({ id: d.id, ...d.data() })); renderTodayJoins(); refreshDashboard(); if (inspectedUserId) renderInspectedUser(); });
-      snap("transactions", s => { store.transactions = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.timestamp||0)-(a.timestamp||0)); renderTxLedger(); refreshDashboard(); if (inspectedUserId) renderInspectedUser(); });
-      snap("withdrawalRequests", s => { store.withdrawals = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.timestamp||0)-(a.timestamp||0)); renderWithdrawals(); refreshDashboard(); if (inspectedUserId) renderInspectedUser(); });
-      snap("depositOrders", s => { store.deposits = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.timestamp||0)-(a.timestamp||0)); renderDeposits(); refreshDashboard(); if (inspectedUserId) renderInspectedUser(); });
-      snap("gameModes", s => { store.gameModes = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (a.displayOrder||0)-(b.displayOrder||0)); renderGameModes(); syncMatchModeDropdowns(); renderTodayJoins(); });
-      snap("banners", s => { store.banners = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (a.order||0)-(b.order||0)); renderBanners(); });
-      snap("announcements", s => { store.announcements = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAnnouncements(); });
-      snap("supportTickets", s => { store.support = s.docs.map(d => ({ id: d.id, ...d.data() })); renderSupport(); });
-      snap("admins", s => { store.staff = s.docs.map(d => ({ id: d.id, ...d.data() })); renderStaff(); });
-      snap("auditLogs", s => { store.logs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.timestamp||0)-(a.timestamp||0)); renderLogs(); });
-
-      db.collection("appConfig").doc("homeBanners").get().then(s => { if (s.exists && Array.isArray(s.data().banners)) { s.data().banners.forEach((b, i) => { if (i < 4 && b) fourBannersState[i] = b; }); renderFourBannersGrid(); } }).catch(()=>{});
-      db.collection("appConfig").doc("general").get().then(s => { if (s.exists) { const d = s.data(); document.getElementById("cfgAppName").value = d.appName || "FRAG HEXA"; document.getElementById("cfgSupportUrl").value = d.supportUrl || ""; document.getElementById("cfgMaint").value = String(!!d.maintenanceMode); document.getElementById("cfgMinVer").value = d.minAppVersion || "1.0.0"; document.getElementById("cfgPrivacy").value = d.privacyUrl || ""; document.getElementById("cfgTerms").value = d.termsUrl || ""; } }).catch(()=>{});
-      db.collection("appConfig").doc("website").get().then(s => { if (s.exists) { const w = s.data(); document.getElementById("webApkUrl").value = w.apkDownloadUrl || ""; document.getElementById("webApkVersion").value = w.apkVersion || "v1.0.0"; [["shotHomeUrl","shotHomePreview",w.homeScreenshotUrl],["shotWalletUrl","shotWalletPreview",w.walletScreenshotUrl],["shotAddUrl","shotAddPreview",w.addCoinsScreenshotUrl],["shotWithdrawUrl","shotWithdrawPreview",w.withdrawScreenshotUrl],["shotSupportUrl","shotSupportPreview",w.supportScreenshotUrl]].forEach(([i,p,u]) => { document.getElementById(i).value = u || ""; const el = document.getElementById(p); if (el) { el.src = u || ""; el.style.display = u ? "block" : "none"; } }); document.getElementById("statOverridePlayers").value = w.registeredPlayersOverride ?? ""; document.getElementById("statOverrideMatches").value = w.matchesCompletedOverride ?? ""; document.getElementById("statOverrideNewTourneys").value = w.newTournamentsOverride ?? ""; } }).catch(()=>{});
-      db.collection("appConfig").doc("payment").get().then(s => { if (s.exists) { const d = s.data(); document.getElementById("payGatewayUrl").value = d.spacepayCreateOrderUrl || ""; document.getElementById("payMinDep").value = d.minDeposit ?? 10; document.getElementById("payMinWith").value = d.minWithdraw ?? 50; } }).catch(()=>{});
-      db.collection("appConfig").doc("bonusSettings").get().then(s => { if (s.exists) { const d = s.data(); document.getElementById("bnsEnabled").value = String(d.firstDepositEnabled !== false); document.getElementById("bnsPercent").value = d.firstDepositPercent ?? 25; } }).catch(()=>{});
-      db.collection("appConfig").doc("referralSettings").get().then(s => { if (s.exists) { const d = s.data(); document.getElementById("refEnabled").value = String(d.enabled !== false); const rate = d.rewardAmount ?? 5; document.getElementById("refReward").value = rate; document.getElementById("refNewUserBonus").value = d.newUserBonus ?? 0; document.getElementById("refMaxPerUser").value = d.maxReferralsPerUser ?? 0; document.getElementById("refRule").value = d.eligibility || ""; document.getElementById("refShareMsg").value = d.shareMessage || ""; document.getElementById("refKpiRate").textContent = `${rate} Coins`; } }).catch(()=>{});
-    }
-
     function getMergedGameModes() {
       const map = new Map();
-      DEFAULT_GAME_MODES.forEach(m => map.set(m.id, { ...m, isSavedInDb: false }));
-      store.gameModes.forEach(m => map.set(m.id, { ...(map.get(m.id) || {}), ...m, isSavedInDb: true }));
-      return Array.from(map.values()).sort((a,b) => (a.displayOrder||99)-(b.displayOrder||99));
+      DEFAULT_GAME_MODES.forEach(function (m) {
+        map.set(m.id, Object.assign({}, m, { isSavedInDb: false }));
+      });
+      store.gameModes.forEach(function (m) {
+        map.set(m.id, Object.assign({}, map.get(m.id) || {}, m, { isSavedInDb: true }));
+      });
+      return Array.from(map.values()).sort(function (a, b) {
+        return (a.displayOrder || 99) - (b.displayOrder || 99);
+      });
     }
 
     function syncMatchModeDropdowns() {
-      const opts = getMergedGameModes().filter(g => g.isActive !== false).map(g => `<option value="${g.id}|${g.name}">${g.name}</option>`).join("");
-      ["fMatchMode","bMode"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
+      const opts = getMergedGameModes()
+        .filter(function (g) { return g.isActive !== false; })
+        .map(function (g) { return '<option value="' + esc(g.id) + '|' + esc(g.name) + '">' + esc(g.name) + '</option>'; })
+        .join("");
+      ["fMatchMode", "bMode"].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = opts;
+      });
     }
 
     function refreshDashboard() {
-      const start = new Date(); start.setHours(0,0,0,0); const todayMs = start.getTime();
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      const todayMs = start.getTime();
+
       document.getElementById("dTotalUsers").textContent = store.users.length;
-      document.getElementById("dActiveUsers").textContent = store.users.filter(u => !u.isBlocked).length;
-      document.getElementById("dBlockedUsers").textContent = store.users.filter(u => u.isBlocked).length;
-      document.getElementById("dTodayUsers").textContent = store.users.filter(u => (u.createdAt||0) >= todayMs).length;
+      document.getElementById("dActiveUsers").textContent = store.users.filter(function (u) { return !u.isBlocked; }).length;
+      document.getElementById("dBlockedUsers").textContent = store.users.filter(function (u) { return !!u.isBlocked; }).length;
+      document.getElementById("dTodayUsers").textContent = store.users.filter(function (u) { return (u.createdAt || 0) >= todayMs; }).length;
+
       document.getElementById("dTotalMatches").textContent = store.tournaments.length;
-      document.getElementById("dUpcomingMatches").textContent = store.tournaments.filter(m => m.status === "UPCOMING").length;
-      document.getElementById("dLiveMatches").textContent = store.tournaments.filter(m => m.status === "LIVE").length;
-      document.getElementById("dCompletedMatches").textContent = store.tournaments.filter(m => m.status === "COMPLETED").length;
-      document.getElementById("dCancelledMatches").textContent = store.tournaments.filter(m => m.status === "CANCELLED").length;
-      const succDep = store.deposits.filter(d => d.status === "SUCCESS");
-      document.getElementById("dTotalDeposits").textContent = succDep.reduce((a,b) => a+(Number(b.amount)||0), 0);
-      document.getElementById("dTodayDeposits").textContent = succDep.filter(d => (d.timestamp||0) >= todayMs).reduce((a,b) => a+(Number(b.amount)||0), 0);
-      const pw = store.withdrawals.filter(w => (w.status||"PENDING") === "PENDING");
-      document.getElementById("dPendingWithdrawals").textContent = pw.length; document.getElementById("navPendingW").textContent = pw.length;
-      document.getElementById("dTotalWithdrawals").textContent = store.withdrawals.filter(w => w.status === "APPROVED").reduce((a,b) => a+(Number(b.amount)||0), 0);
-      document.getElementById("dTodayWithdrawals").textContent = store.withdrawals.filter(w => (w.timestamp||0) >= todayMs).reduce((a,b) => a+(Number(b.amount)||0), 0);
-      document.getElementById("dReferralRewards").textContent = store.users.reduce((a,b) => a+(Number(b.referralCoins)||0), 0);
-      document.getElementById("dSuccessTxns").textContent = store.transactions.filter(t => t.status === "SUCCESS").length;
-      document.getElementById("dTotalPurchases").textContent = store.transactions.filter(t => t.isCredit).reduce((a,b) => a+(Number(b.amount)||0), 0);
-      const tMap = new Map(store.tournaments.map(t => [t.id, t]));
-      const todayJoins = Math.max(store.participations.filter(p => { const ts = p.joinedAt||p.timestamp||p.createdAt||tMap.get(p.tournamentId)?.matchTimestamp||0; return ts >= todayMs && ts < todayMs+86400000; }).length, store.transactions.filter(t => t.type === "MATCH_ENTRY" && (t.timestamp||0) >= todayMs).length);
-      document.getElementById("dTodayJoins").textContent = todayJoins; document.getElementById("navTodayJoins").textContent = todayJoins;
-      document.getElementById("dRecentTxBody").innerHTML = store.transactions.slice(0,6).map(t => `<tr><td>${(t.userId||"").slice(0,8)}...</td><td>${t.type}</td><td><b>${t.amount}</b></td><td><span class="badge b-${t.status||"SUCCESS"}">${t.status||"SUCCESS"}</span></td></tr>`).join("") || `<tr><td colspan="4" style="color:var(--muted);">No transactions</td></tr>`;
+      document.getElementById("dUpcomingMatches").textContent = store.tournaments.filter(function (m) { return m.status === "UPCOMING"; }).length;
+      document.getElementById("dLiveMatches").textContent = store.tournaments.filter(function (m) { return m.status === "LIVE"; }).length;
+      document.getElementById("dCompletedMatches").textContent = store.tournaments.filter(function (m) { return m.status === "COMPLETED"; }).length;
+      document.getElementById("dCancelledMatches").textContent = store.tournaments.filter(function (m) { return m.status === "CANCELLED"; }).length;
+
+      const succDep = store.deposits.filter(function (d) { return d.status === "SUCCESS"; });
+      document.getElementById("dTotalDeposits").textContent = succDep.reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+      document.getElementById("dTodayDeposits").textContent = succDep.filter(function (d) { return (d.timestamp || 0) >= todayMs; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+
+      const pw = store.withdrawals.filter(function (w) { return (w.status || "PENDING") === "PENDING"; });
+      document.getElementById("dPendingWithdrawals").textContent = pw.length;
+      document.getElementById("navPendingW").textContent = pw.length;
+      document.getElementById("dTotalWithdrawals").textContent = store.withdrawals.filter(function (w) { return w.status === "APPROVED"; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+      document.getElementById("dTodayWithdrawals").textContent = store.withdrawals.filter(function (w) { return (w.timestamp || 0) >= todayMs; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+
+      document.getElementById("dReferralRewards").textContent = store.users.reduce(function (a, b) { return a + (Number(b.referralCoins) || 0); }, 0);
+      document.getElementById("dSuccessTxns").textContent = store.transactions.filter(function (t) { return t.status === "SUCCESS"; }).length;
+      document.getElementById("dTotalPurchases").textContent = store.transactions.filter(function (t) { return !!t.isCredit; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+
+      const tMap = new Map(store.tournaments.map(function (t) { return [t.id, t]; }));
+      const partCount = store.participations.filter(function (p) {
+        const m = tMap.get(p.tournamentId);
+        const ts = p.joinedAt || p.timestamp || p.createdAt || (m && m.matchTimestamp) || 0;
+        return ts >= todayMs && ts < todayMs + 86400000;
+      }).length;
+      const txJoinCount = store.transactions.filter(function (t) { return t.type === "MATCH_ENTRY" && (t.timestamp || 0) >= todayMs; }).length;
+      const todayJoins = Math.max(partCount, txJoinCount);
+      document.getElementById("dTodayJoins").textContent = todayJoins;
+      document.getElementById("navTodayJoins").textContent = todayJoins;
+
+      document.getElementById("dRecentTxBody").innerHTML = store.transactions.slice(0, 6).map(function (t) {
+        return "<tr><td>" + esc((t.userId || "").slice(0, 8)) + "...</td><td>" + esc(t.type) + "</td><td><b>" + esc(t.amount) + "</b></td><td><span class=\"badge b-" + esc(t.status || "SUCCESS") + "\">" + esc(t.status || "SUCCESS") + "</span></td></tr>";
+      }).join("") || '<tr><td colspan="4" style="color:var(--muted);">No transactions</td></tr>';
     }
 
-    document.querySelectorAll(".tj-date-btn").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll(".tj-date-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active"); document.getElementById("tjCustomDate").value = "";
-        tjDateRange = btn.dataset.range; tjSelectedTournament = "ALL"; renderTodayJoins();
+    // 3. TODAY'S MATCH JOINS & MODE FILTER
+    document.querySelectorAll(".tj-date-btn").forEach(function (btn) {
+      btn.onclick = function () {
+        document.querySelectorAll(".tj-date-btn").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        document.getElementById("tjCustomDate").value = "";
+        tjDateRange = btn.dataset.range;
+        tjSelectedTournament = "ALL";
+        renderTodayJoins();
       };
     });
-    document.getElementById("tjCustomDate").onchange = e => { if (e.target.value) { document.querySelectorAll(".tj-date-btn").forEach(b => b.classList.remove("active")); tjDateRange = "CUSTOM"; tjSelectedTournament = "ALL"; renderTodayJoins(); } };
-    document.getElementById("tjTournamentFilter").onchange = e => { tjSelectedTournament = e.target.value; renderTodayJoins(); };
+
+    document.getElementById("tjCustomDate").onchange = function (e) {
+      if (e.target.value) {
+        document.querySelectorAll(".tj-date-btn").forEach(function (b) { b.classList.remove("active"); });
+        tjDateRange = "CUSTOM";
+        tjSelectedTournament = "ALL";
+        renderTodayJoins();
+      }
+    };
+
+    document.getElementById("tjTournamentFilter").onchange = function (e) {
+      tjSelectedTournament = e.target.value;
+      renderTodayJoins();
+    };
+
     document.getElementById("tjSearchInput").oninput = renderTodayJoins;
-    window.selectTjMode = modeId => { tjSelectedMode = modeId; tjSelectedTournament = "ALL"; renderTodayJoins(); };
+
+    window.selectTjMode = function (modeId) {
+      tjSelectedMode = modeId;
+      tjSelectedTournament = "ALL";
+      renderTodayJoins();
+    };
 
     function isInTjRange(ts) {
       if (tjDateRange === "ALL") return true;
       if (!ts) return false;
-      const now = new Date(), sToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const now = new Date();
+      const sToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
       if (tjDateRange === "TODAY") return ts >= sToday && ts < sToday + 86400000;
       if (tjDateRange === "YESTERDAY") return ts >= sToday - 86400000 && ts < sToday;
       if (tjDateRange === "LAST7") return ts >= sToday - 6 * 86400000;
       if (tjDateRange === "CUSTOM") {
-        const v = document.getElementById("tjCustomDate").value; if (!v) return true;
-        const [y,m,d] = v.split("-").map(Number); const cs = new Date(y,m-1,d).getTime();
+        const v = document.getElementById("tjCustomDate").value;
+        if (!v) return true;
+        const parts = v.split("-").map(Number);
+        const cs = new Date(parts[0], parts[1] - 1, parts[2]).getTime();
         return ts >= cs && ts < cs + 86400000;
       }
       return true;
     }
 
     function renderTodayJoins() {
-      const uMap = new Map(store.users.map(u => [u.id, u])), tMap = new Map(store.tournaments.map(t => [t.id, t]));
-      const allModes = getMergedGameModes(), mNameMap = new Map(allModes.map(m => [m.id, m.name]));
-      const enriched = store.participations.map(p => {
-        const u = uMap.get(p.userId), m = tMap.get(p.tournamentId);
-        const ts = p.joinedAt || p.timestamp || p.createdAt || m?.matchTimestamp || 0;
-        const modeId = m?.modeId || p.modeId || "unknown";
-        const entryPaid = Number(p.entryFeePaid ?? m?.entryFee ?? 0), won = Number(p.winningCoins || 0);
+      const uMap = new Map(store.users.map(function (u) { return [u.id, u]; }));
+      const tMap = new Map(store.tournaments.map(function (t) { return [t.id, t]; }));
+      const allModes = getMergedGameModes();
+      const mNameMap = new Map(allModes.map(function (m) { return [m.id, m.name]; }));
+
+      const enriched = store.participations.map(function (p) {
+        const u = uMap.get(p.userId);
+        const m = tMap.get(p.tournamentId);
+        const ts = p.joinedAt || p.timestamp || p.createdAt || (m && m.matchTimestamp) || 0;
+        const modeId = (m && m.modeId) || p.modeId || "unknown";
+        const entryPaid = Number(p.entryFeePaid != null ? p.entryFeePaid : ((m && m.entryFee) || 0));
+        const won = Number(p.winningCoins || 0);
         return {
-          ts, modeId, modeName: m?.modeName || mNameMap.get(modeId) || modeId,
-          tournamentId: p.tournamentId || "", tournamentTitle: m?.title || p.tournamentTitle || "Match", matchStatus: m?.status || "-",
-          slot: p.slotNumber || 0, userId: p.userId || "", realName: getUserRealName(u), username: u?.username || "Player",
-          playerId: getUserPlayerId(u, p.userId), ign: p.inGameName || u?.defaultIgn || "-", ffUid: p.freeFireUid || u?.defaultFfUid || "-",
-          entryPaid, kills: Number(p.kills || 0), rank: Number(p.rank || 0), won, net: won - entryPaid
+          ts: ts,
+          modeId: modeId,
+          modeName: (m && m.modeName) || mNameMap.get(modeId) || modeId,
+          tournamentId: p.tournamentId || "",
+          tournamentTitle: (m && m.title) || p.tournamentTitle || "Match",
+          slot: p.slotNumber || 0,
+          userId: p.userId || "",
+          realName: getUserRealName(u),
+          username: (u && u.username) || "Player",
+          playerId: getUserPlayerId(u, p.userId),
+          ign: p.inGameName || (u && u.defaultIgn) || "-",
+          ffUid: p.freeFireUid || (u && u.defaultFfUid) || "-",
+          entryPaid: entryPaid,
+          kills: Number(p.kills || 0),
+          rank: Number(p.rank || 0),
+          won: won
         };
-      }).sort((a,b) => (b.ts||0)-(a.ts||0));
+      }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
 
-      const dateList = enriched.filter(x => isInTjRange(x.ts));
-      const mCounts = new Map(); allModes.forEach(gm => mCounts.set(gm.id, { id: gm.id, name: gm.name, count: 0 }));
-      dateList.forEach(x => { const prev = mCounts.get(x.modeId) || { id: x.modeId, name: x.modeName, count: 0 }; prev.count++; mCounts.set(x.modeId, prev); });
+      const dateList = enriched.filter(function (x) { return isInTjRange(x.ts); });
+      const mCounts = new Map();
+      allModes.forEach(function (gm) { mCounts.set(gm.id, { id: gm.id, name: gm.name, count: 0 }); });
+      dateList.forEach(function (x) {
+        const prev = mCounts.get(x.modeId) || { id: x.modeId, name: x.modeName, count: 0 };
+        prev.count += 1;
+        mCounts.set(x.modeId, prev);
+      });
 
-      let pills = `<button type="button" class="mode-pill-btn ${tjSelectedMode==="ALL"?"active":""}" onclick="selectTjMode('ALL')">All Modes <span class="mode-pill-count">${dateList.length}</span></button>`;
-      mCounts.forEach(mc => { pills += `<button type="button" class="mode-pill-btn ${tjSelectedMode===mc.id?"active":""}" onclick="selectTjMode('${esc(mc.id)}')">${esc(mc.name)} <span class="mode-pill-count">${mc.count}</span></button>`; });
+      let pills = '<button type="button" class="mode-pill-btn ' + (tjSelectedMode === "ALL" ? "active" : "") + '" onclick="selectTjMode(\'ALL\')">All Modes <span class="mode-pill-count">' + dateList.length + '</span></button>';
+      mCounts.forEach(function (mc) {
+        pills += '<button type="button" class="mode-pill-btn ' + (tjSelectedMode === mc.id ? "active" : "") + '" onclick="selectTjMode(\'' + esc(mc.id) + '\')">' + esc(mc.name) + ' <span class="mode-pill-count">' + mc.count + '</span></button>';
+      });
       document.getElementById("tjModePills").innerHTML = pills;
 
-      const modeList = tjSelectedMode === "ALL" ? dateList : dateList.filter(x => x.modeId === tjSelectedMode);
+      const modeList = tjSelectedMode === "ALL" ? dateList : dateList.filter(function (x) { return x.modeId === tjSelectedMode; });
       const tCounts = new Map();
-      modeList.forEach(x => { const k = x.tournamentId || x.tournamentTitle; const p = tCounts.get(k) || { id: k, title: x.tournamentTitle, count: 0 }; p.count++; tCounts.set(k, p); });
+      modeList.forEach(function (x) {
+        const k = x.tournamentId || x.tournamentTitle;
+        const p = tCounts.get(k) || { id: k, title: x.tournamentTitle, count: 0 };
+        p.count += 1;
+        tCounts.set(k, p);
+      });
+
       const tSel = document.getElementById("tjTournamentFilter");
-      tSel.innerHTML = `<option value="ALL">All Tournaments (${modeList.length})</option>` + Array.from(tCounts.values()).map(tc => `<option value="${esc(tc.id)}">${esc(tc.title)} (${tc.count})</option>`).join("");
-      if (tjSelectedTournament !== "ALL" && tCounts.has(tjSelectedTournament)) tSel.value = tjSelectedTournament; else tjSelectedTournament = "ALL";
+      tSel.innerHTML = '<option value="ALL">All Tournaments (' + modeList.length + ')</option>' +
+        Array.from(tCounts.values()).map(function (tc) {
+          return '<option value="' + esc(tc.id) + '">' + esc(tc.title) + ' (' + tc.count + ')</option>';
+        }).join("");
+      if (tjSelectedTournament !== "ALL" && tCounts.has(tjSelectedTournament)) {
+        tSel.value = tjSelectedTournament;
+      } else {
+        tjSelectedTournament = "ALL";
+      }
 
       const q = (document.getElementById("tjSearchInput").value || "").trim().toLowerCase();
-      const final = modeList.filter(x => (tjSelectedTournament === "ALL" || (x.tournamentId || x.tournamentTitle) === tjSelectedTournament) && (!q || x.realName.toLowerCase().includes(q) || x.username.toLowerCase().includes(q) || x.playerId.toLowerCase().includes(q) || x.userId.toLowerCase().includes(q) || x.ign.toLowerCase().includes(q) || x.ffUid.toLowerCase().includes(q)));
+      const final = modeList.filter(function (x) {
+        if (tjSelectedTournament !== "ALL" && (x.tournamentId || x.tournamentTitle) !== tjSelectedTournament) return false;
+        if (!q) return true;
+        return x.realName.toLowerCase().indexOf(q) !== -1 ||
+          x.username.toLowerCase().indexOf(q) !== -1 ||
+          x.playerId.toLowerCase().indexOf(q) !== -1 ||
+          x.userId.toLowerCase().indexOf(q) !== -1 ||
+          x.ign.toLowerCase().indexOf(q) !== -1 ||
+          x.ffUid.toLowerCase().indexOf(q) !== -1;
+      });
 
-      const spent = final.reduce((a,b) => a+b.entryPaid, 0), won = final.reduce((a,b) => a+b.won, 0);
+      const spent = final.reduce(function (a, b) { return a + b.entryPaid; }, 0);
+      const won = final.reduce(function (a, b) { return a + b.won; }, 0);
       document.getElementById("tjKpiJoins").textContent = final.length;
-      document.getElementById("tjKpiUnique").textContent = new Set(final.map(x => x.userId).filter(Boolean)).size;
+      document.getElementById("tjKpiUnique").textContent = new Set(final.map(function (x) { return x.userId; }).filter(Boolean)).size;
       document.getElementById("tjKpiSpent").textContent = spent;
       document.getElementById("tjKpiWon").textContent = won;
       document.getElementById("tjKpiMargin").textContent = (spent - won >= 0 ? "+" : "") + (spent - won);
-      document.getElementById("tjKpiKills").textContent = final.reduce((a,b) => a+b.kills, 0);
+      document.getElementById("tjKpiKills").textContent = final.reduce(function (a, b) { return a + b.kills; }, 0);
 
-      store.todayJoinsExport = final.map(x => ({ Slot: x.slot, Time: x.ts ? new Date(x.ts).toLocaleString() : "-", Tournament: x.tournamentTitle, Mode: x.modeName, RealName: x.realName, PlayerID: x.playerId, UID: x.userId, IGN: x.ign, FF_UID: x.ffUid, EntryPaid: x.entryPaid, Kills: x.kills, Rank: x.rank, Winnings: x.won }));
-      document.getElementById("tjTableBody").innerHTML = final.map(x => `
-        <tr>
-          <td><b>#${x.slot}</b><div style="font-size:10.5px;color:var(--muted);">${x.ts?new Date(x.ts).toLocaleString():"-"}</div></td>
-          <td><b>${esc(x.tournamentTitle)}</b><div style="margin-top:3px;"><span class="badge b-UPCOMING">${esc(x.modeName)}</span></div></td>
-          <td><b>${esc(x.realName)}</b><div style="font-size:11px;color:var(--muted);">@${esc(x.username)}</div><code class="c-accent" style="cursor:pointer;" onclick="copyText('${esc(x.playerId)}','Player ID')">ID: ${esc(x.playerId)}</code></td>
-          <td><code style="font-size:11px;cursor:pointer;" onclick="copyText('${esc(x.userId)}','UID')">${esc(x.userId)}</code></td>
-          <td><b>${esc(x.ign)}</b><div style="font-size:11px;color:var(--gold);">FF: ${esc(x.ffUid)}</div></td>
-          <td><b class="c-gold">${x.entryPaid}</b></td>
-          <td>Kills: <b>${x.kills}</b><div style="font-size:11px;color:var(--muted);">Rank: ${x.rank>0?"#"+x.rank:"-"}</div></td>
-          <td>Won: <b class="c-accent">${x.won}</b></td>
-          <td><button class="btn btn-sm" onclick="openUserInspector('${esc(x.userId)}')">360°</button></td>
-        </tr>`).join("") || `<tr><td colspan="9" style="text-align:center;color:var(--muted);">No joins found for this filter.</td></tr>`;
+      store.todayJoinsExport = final.map(function (x) {
+        return {
+          Slot: x.slot,
+          Time: x.ts ? new Date(x.ts).toLocaleString() : "-",
+          Tournament: x.tournamentTitle,
+          Mode: x.modeName,
+          RealName: x.realName,
+          PlayerID: x.playerId,
+          UID: x.userId,
+          IGN: x.ign,
+          FF_UID: x.ffUid,
+          EntryPaid: x.entryPaid,
+          Kills: x.kills,
+          Rank: x.rank,
+          Winnings: x.won
+        };
+      });
+
+      document.getElementById("tjTableBody").innerHTML = final.map(function (x) {
+        return "<tr>" +
+          "<td><b>#" + x.slot + "</b><div style=\"font-size:10.5px;color:var(--muted);\">" + (x.ts ? new Date(x.ts).toLocaleString() : "-") + "</div></td>" +
+          "<td><b>" + esc(x.tournamentTitle) + "</b><div style=\"margin-top:3px;\"><span class=\"badge b-UPCOMING\">" + esc(x.modeName) + "</span></div></td>" +
+          "<td><b>" + esc(x.realName) + "</b><div style=\"font-size:11px;color:var(--muted);\">@" + esc(x.username) + "</div><code class=\"c-accent\" style=\"cursor:pointer;\" onclick=\"copyText('" + esc(x.playerId) + "','Player ID')\">ID: " + esc(x.playerId) + "</code></td>" +
+          "<td><code style=\"font-size:11px;cursor:pointer;\" onclick=\"copyText('" + esc(x.userId) + "','UID')\">" + esc(x.userId) + "</code></td>" +
+          "<td><b>" + esc(x.ign) + "</b><div style=\"font-size:11px;color:var(--gold);\">FF: " + esc(x.ffUid) + "</div></td>" +
+          "<td><b class=\"c-gold\">" + x.entryPaid + "</b></td>" +
+          "<td>Kills: <b>" + x.kills + "</b><div style=\"font-size:11px;color:var(--muted);\">Rank: " + (x.rank > 0 ? "#" + x.rank : "-") + "</div></td>" +
+          "<td>Won: <b class=\"c-accent\">" + x.won + "</b></td>" +
+          "<td><button class=\"btn btn-sm\" onclick=\"openUserInspector('" + esc(x.userId) + "')\">360°</button></td>" +
+          "</tr>";
+      }).join("") || '<tr><td colspan="9" style="text-align:center;color:var(--muted);">No joins found for this filter.</td></tr>';
     }
 
+    // 6. FIND USER (360° HISTORY)
     const findIn = document.getElementById("findUserQueryInput");
-    findIn.oninput = () => renderFindSuggestions(false);
-    findIn.onkeydown = e => { if (e.key === "Enter") renderFindSuggestions(true); };
-    document.getElementById("btnFindUserSearch").onclick = () => renderFindSuggestions(true);
-    document.getElementById("btnFindUserClear").onclick = () => { findIn.value = ""; inspectedUserId = ""; document.getElementById("findUserSuggestions").innerHTML = ""; document.getElementById("findUserDetailWrap").classList.add("hidden"); };
-    document.querySelectorAll("#fuHistoryTabs .subtab").forEach(btn => {
-      btn.onclick = () => { document.querySelectorAll("#fuHistoryTabs .subtab").forEach(b => b.classList.remove("active")); btn.classList.add("active"); inspectedHistoryTab = btn.dataset.futab; renderInspectedHistory(); };
+    findIn.oninput = function () { renderFindSuggestions(false); };
+    findIn.onkeydown = function (e) { if (e.key === "Enter") renderFindSuggestions(true); };
+    document.getElementById("btnFindUserSearch").onclick = function () { renderFindSuggestions(true); };
+    document.getElementById("btnFindUserClear").onclick = function () {
+      findIn.value = "";
+      inspectedUserId = "";
+      document.getElementById("findUserSuggestions").innerHTML = "";
+      document.getElementById("findUserDetailWrap").classList.add("hidden");
+    };
+
+    document.querySelectorAll("#fuHistoryTabs .subtab").forEach(function (btn) {
+      btn.onclick = function () {
+        document.querySelectorAll("#fuHistoryTabs .subtab").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        inspectedHistoryTab = btn.dataset.futab;
+        renderInspectedHistory();
+      };
     });
 
     function renderFindSuggestions(autoOpen) {
-      const q = (findIn.value || "").trim().toLowerCase(), box = document.getElementById("findUserSuggestions");
-      if (!q) { box.innerHTML = ""; return; }
-      const matches = store.users.filter(u => (u.id||"").toLowerCase().includes(q) || getUserPlayerId(u).toLowerCase().includes(q) || getUserRealName(u).toLowerCase().includes(q) || (u.username||"").toLowerCase().includes(q) || (u.email||"").toLowerCase().includes(q) || (u.mobile||"").toLowerCase().includes(q) || (u.defaultFfUid||u.ffUid||"").toLowerCase().includes(q) || (u.defaultIgn||u.ffName||"").toLowerCase().includes(q));
-      if (!matches.length) { box.innerHTML = `<div style="color:var(--muted);font-size:12.5px;">No user matched "${esc(q)}".</div>`; return; }
-      box.innerHTML = matches.slice(0,8).map(u => `<div class="user-hit-card ${u.id===inspectedUserId?"selected":""}" onclick="openUserInspector('${esc(u.id)}')"><div><b>${esc(getUserRealName(u))}</b> (@${esc(u.username||"Player")})<div style="font-size:11px;color:var(--accent);">ID: ${esc(getUserPlayerId(u))} • FF: ${esc(u.defaultFfUid||"-")}</div><div style="font-size:10.5px;color:var(--muted);">UID: ${esc(u.id)}</div></div><span class="btn btn-sm">Open</span></div>`).join("");
-      if (autoOpen) { const ex = matches.find(u => u.id.toLowerCase() === q || getUserPlayerId(u).toLowerCase() === q) || matches[0]; if (ex) openUserInspector(ex.id); }
+      const q = (findIn.value || "").trim().toLowerCase();
+      const box = document.getElementById("findUserSuggestions");
+      if (!q) {
+        box.innerHTML = "";
+        return;
+      }
+      const matches = store.users.filter(function (u) {
+        return (u.id || "").toLowerCase().indexOf(q) !== -1 ||
+          getUserPlayerId(u).toLowerCase().indexOf(q) !== -1 ||
+          getUserRealName(u).toLowerCase().indexOf(q) !== -1 ||
+          (u.username || "").toLowerCase().indexOf(q) !== -1 ||
+          (u.email || "").toLowerCase().indexOf(q) !== -1 ||
+          (u.mobile || "").toLowerCase().indexOf(q) !== -1 ||
+          (u.defaultFfUid || u.ffUid || "").toLowerCase().indexOf(q) !== -1 ||
+          (u.defaultIgn || u.ffName || "").toLowerCase().indexOf(q) !== -1;
+      });
+
+      if (!matches.length) {
+        box.innerHTML = '<div style="color:var(--muted);font-size:12.5px;">No user matched "' + esc(q) + '".</div>';
+        return;
+      }
+
+      box.innerHTML = matches.slice(0, 8).map(function (u) {
+        return '<div class="user-hit-card ' + (u.id === inspectedUserId ? "selected" : "") + '" onclick="openUserInspector(\'' + esc(u.id) + '\')">' +
+          '<div><b>' + esc(getUserRealName(u)) + '</b> (@' + esc(u.username || "Player") + ')' +
+          '<div style="font-size:11px;color:var(--accent);">ID: ' + esc(getUserPlayerId(u)) + ' • FF: ' + esc(u.defaultFfUid || "-") + '</div>' +
+          '<div style="font-size:10.5px;color:var(--muted);">UID: ' + esc(u.id) + '</div></div>' +
+          '<span class="btn btn-sm">Open</span></div>';
+      }).join("");
+
+      if (autoOpen) {
+        const ex = matches.find(function (u) {
+          return u.id.toLowerCase() === q || getUserPlayerId(u).toLowerCase() === q;
+        }) || matches[0];
+        if (ex) window.openUserInspector(ex.id);
+      }
     }
 
-    window.openUserInspector = uid => { if (!uid) return; inspectedUserId = uid; switchSection("sec-find-user"); renderInspectedUser(); };
+    window.openUserInspector = function (uid) {
+      if (!uid) return;
+      inspectedUserId = uid;
+      window.switchSection("sec-find-user");
+      renderInspectedUser();
+    };
 
     function renderInspectedUser() {
-      const wrap = document.getElementById("findUserDetailWrap"), u = store.users.find(x => x.id === inspectedUserId);
-      if (!u) { wrap.classList.add("hidden"); return; }
+      const wrap = document.getElementById("findUserDetailWrap");
+      const u = store.users.find(function (x) { return x.id === inspectedUserId; });
+      if (!u) {
+        wrap.classList.add("hidden");
+        return;
+      }
       wrap.classList.remove("hidden");
-      const pId = getUserPlayerId(u), rName = getUserRealName(u);
-      const dep = Number(u.depositCoins||0), win = Number(u.winCoins||0), bon = Number(u.bonusCoins||0), refC = Number(u.referralCoins||0);
+      const pId = getUserPlayerId(u);
+      const rName = getUserRealName(u);
+      const dep = Number(u.depositCoins || 0);
+      const win = Number(u.winCoins || 0);
+      const bon = Number(u.bonusCoins || 0);
+      const refC = Number(u.referralCoins || 0);
+
       document.getElementById("fuFullName").textContent = rName;
-      document.getElementById("fuPlayerIdBadge").textContent = `ID: ${pId}`;
+      document.getElementById("fuPlayerIdBadge").textContent = "ID: " + pId;
       document.getElementById("fuStatusBadge").textContent = u.isBlocked ? "BLOCKED" : "ACTIVE";
       document.getElementById("fuStatusBadge").className = "badge " + (u.isBlocked ? "b-BLOCKED" : "b-ACTIVE");
-      document.getElementById("fuSubMeta").innerHTML = `Username: <b>@${esc(u.username||"-")}</b> • UID: <code class="c-accent" style="cursor:pointer;" onclick="copyText('${esc(u.id)}','UID')">${esc(u.id)}</code> • Joined: <b>${u.createdAt?new Date(u.createdAt).toLocaleString():"-"}</b>`;
-      document.getElementById("fuQuickActions").innerHTML = `<button class="btn btn-sm" onclick="prefillWallet('${esc(u.id)}')">+ / - Wallet</button><button class="btn btn-dark btn-sm" onclick="resetDevice('${esc(u.id)}')">Reset Device</button><button class="btn btn-danger btn-sm" onclick="toggleBlock('${esc(u.id)}',${!!u.isBlocked})">${u.isBlocked?"Unblock":"Block"}</button>`;
-      document.getElementById("fuIdentityGrid").innerHTML = `<div><span style="color:var(--muted);">Email:</span><br><b>${esc(u.email||"-")}</b></div><div><span style="color:var(--muted);">Mobile:</span><br><b>${esc(u.mobile||"-")}</b></div><div><span style="color:var(--muted);">FF IGN:</span><br><b class="c-accent">${esc(u.defaultIgn||u.ffName||"-")}</b></div><div><span style="color:var(--muted);">FF UID:</span><br><b class="c-gold">${esc(u.defaultFfUid||u.ffUid||"-")}</b></div><div><span style="color:var(--muted);">Device:</span><br><b>${esc(u.deviceModel||"Unbound")}</b></div><div><span style="color:var(--muted);">Referred By:</span><br><b>${esc(u.referredBy||"Direct")}</b> (${Number(u.totalReferrals||0)} Invites)</div>`;
+      document.getElementById("fuSubMeta").innerHTML = "Username: <b>@" + esc(u.username || "-") + "</b> • UID: <code class=\"c-accent\" style=\"cursor:pointer;\" onclick=\"copyText('" + esc(u.id) + "','UID')\">" + esc(u.id) + "</code> • Joined: <b>" + (u.createdAt ? new Date(u.createdAt).toLocaleString() : "-") + "</b>";
+      document.getElementById("fuQuickActions").innerHTML =
+        '<button class="btn btn-sm" onclick="prefillWallet(\'' + esc(u.id) + '\')">+ / - Wallet</button>' +
+        '<button class="btn btn-dark btn-sm" onclick="resetDevice(\'' + esc(u.id) + '\')">Reset Device</button>' +
+        '<button class="btn btn-danger btn-sm" onclick="toggleBlock(\'' + esc(u.id) + '\',' + (!!u.isBlocked) + ')">' + (u.isBlocked ? "Unblock" : "Block") + '</button>';
 
-      const tMap = new Map(store.tournaments.map(t => [t.id, t]));
-      const uParts = store.participations.filter(p => p.userId === u.id).map(p => { const m = tMap.get(p.tournamentId); return { ...p, title: m?.title||"Match", mode: m?.modeName||"-", status: m?.status||"-", ts: p.joinedAt||p.timestamp||m?.matchTimestamp||0, paid: Number(p.entryFeePaid??m?.entryFee??0), won: Number(p.winningCoins||0), kills: Number(p.kills||0), rank: Number(p.rank||0) }; }).sort((a,b)=>(b.ts||0)-(a.ts||0));
-      const uTxns = store.transactions.filter(t => t.userId === u.id), uDeps = store.deposits.filter(d => d.userId === u.id), uWiths = store.withdrawals.filter(w => w.userId === u.id), uRefs = store.users.filter(x => (x.referredBy||"").toUpperCase() === pId);
+      document.getElementById("fuIdentityGrid").innerHTML =
+        '<div><span style="color:var(--muted);">Email:</span><br><b>' + esc(u.email || "-") + '</b></div>' +
+        '<div><span style="color:var(--muted);">Mobile:</span><br><b>' + esc(u.mobile || "-") + '</b></div>' +
+        '<div><span style="color:var(--muted);">FF IGN:</span><br><b class="c-accent">' + esc(u.defaultIgn || u.ffName || "-") + '</b></div>' +
+        '<div><span style="color:var(--muted);">FF UID:</span><br><b class="c-gold">' + esc(u.defaultFfUid || u.ffUid || "-") + '</b></div>' +
+        '<div><span style="color:var(--muted);">Device:</span><br><b>' + esc(u.deviceModel || "Unbound") + '</b></div>' +
+        '<div><span style="color:var(--muted);">Referred By:</span><br><b>' + esc(u.referredBy || "Direct") + '</b> (' + Number(u.totalReferrals || 0) + ' Invites)</div>';
 
-      document.getElementById("fuKpiGrid").innerHTML = `
-        <div class="kpi"><div class="kpi-lbl">Total Balance</div><div class="kpi-num c-accent">${dep+win+bon+refC}</div></div>
-        <div class="kpi"><div class="kpi-lbl">Deposit / Win</div><div class="kpi-num" style="font-size:17px;">D:${dep} | W:${win}</div></div>
-        <div class="kpi"><div class="kpi-lbl">Bonus / Referral</div><div class="kpi-num" style="font-size:17px;">B:${bon} | R:${refC}</div></div>
-        <div class="kpi"><div class="kpi-lbl">Total Deposited</div><div class="kpi-num c-accent">${uDeps.filter(d=>d.status==="SUCCESS").reduce((s,d)=>s+(Number(d.amount)||0),0)}</div></div>
-        <div class="kpi"><div class="kpi-lbl">Spent in Matches</div><div class="kpi-num c-danger">${uParts.reduce((s,p)=>s+p.paid,0)}</div></div>
-        <div class="kpi"><div class="kpi-lbl">Won in Matches</div><div class="kpi-num c-gold">${uParts.reduce((s,p)=>s+p.won,0)}</div></div>
-        <div class="kpi"><div class="kpi-lbl">Total Withdrawn</div><div class="kpi-num c-blue">${uWiths.filter(w=>w.status==="APPROVED").reduce((s,w)=>s+(Number(w.amount)||0),0)}</div></div>
-        <div class="kpi"><div class="kpi-lbl">Matches / Kills</div><div class="kpi-num">${uParts.length} / ${uParts.reduce((s,p)=>s+p.kills,0)}</div></div>`;
+      const tMap = new Map(store.tournaments.map(function (t) { return [t.id, t]; }));
+      const uParts = store.participations
+        .filter(function (p) { return p.userId === u.id; })
+        .map(function (p) {
+          const m = tMap.get(p.tournamentId);
+          return Object.assign({}, p, {
+            title: (m && m.title) || "Match",
+            mode: (m && m.modeName) || "-",
+            ts: p.joinedAt || p.timestamp || (m && m.matchTimestamp) || 0,
+            paid: Number(p.entryFeePaid != null ? p.entryFeePaid : ((m && m.entryFee) || 0)),
+            won: Number(p.winningCoins || 0),
+            kills: Number(p.kills || 0),
+            rank: Number(p.rank || 0)
+          });
+        })
+        .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
 
-      document.getElementById("fuCntMatches").textContent = uParts.length; document.getElementById("fuCntTxns").textContent = uTxns.length; document.getElementById("fuCntDeposits").textContent = uDeps.length; document.getElementById("fuCntWithdrawals").textContent = uWiths.length; document.getElementById("fuCntRefs").textContent = uRefs.length;
-      window._fuData = { uParts, uTxns, uDeps, uWiths, uRefs };
+      const uTxns = store.transactions.filter(function (t) { return t.userId === u.id; });
+      const uDeps = store.deposits.filter(function (d) { return d.userId === u.id; });
+      const uWiths = store.withdrawals.filter(function (w) { return w.userId === u.id; });
+      const uRefs = store.users.filter(function (x) { return (x.referredBy || "").toUpperCase() === pId; });
+
+      const totalDep = uDeps.filter(function (d) { return d.status === "SUCCESS"; }).reduce(function (s, d) { return s + (Number(d.amount) || 0); }, 0);
+      const totalPaid = uParts.reduce(function (s, p) { return s + p.paid; }, 0);
+      const totalWon = uParts.reduce(function (s, p) { return s + p.won; }, 0);
+      const totalWith = uWiths.filter(function (w) { return w.status === "APPROVED"; }).reduce(function (s, w) { return s + (Number(w.amount) || 0); }, 0);
+      const totalKills = uParts.reduce(function (s, p) { return s + p.kills; }, 0);
+
+      document.getElementById("fuKpiGrid").innerHTML =
+        '<div class="kpi"><div class="kpi-lbl">Total Balance</div><div class="kpi-num c-accent">' + (dep + win + bon + refC) + '</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">Deposit / Win</div><div class="kpi-num" style="font-size:17px;">D:' + dep + ' | W:' + win + '</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">Bonus / Referral</div><div class="kpi-num" style="font-size:17px;">B:' + bon + ' | R:' + refC + '</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">Total Deposited</div><div class="kpi-num c-accent">' + totalDep + '</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">Spent in Matches</div><div class="kpi-num c-danger">' + totalPaid + '</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">Won in Matches</div><div class="kpi-num c-gold">' + totalWon + '</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">Total Withdrawn</div><div class="kpi-num c-blue">' + totalWith + '</div></div>' +
+        '<div class="kpi"><div class="kpi-lbl">Matches / Kills</div><div class="kpi-num">' + uParts.length + ' / ' + totalKills + '</div></div>';
+
+      document.getElementById("fuCntMatches").textContent = uParts.length;
+      document.getElementById("fuCntTxns").textContent = uTxns.length;
+      document.getElementById("fuCntDeposits").textContent = uDeps.length;
+      document.getElementById("fuCntWithdrawals").textContent = uWiths.length;
+      document.getElementById("fuCntRefs").textContent = uRefs.length;
+
+      window._fuData = { uParts: uParts, uTxns: uTxns, uDeps: uDeps, uWiths: uWiths, uRefs: uRefs };
       renderInspectedHistory();
     }
 
     function renderInspectedHistory() {
-      const d = window._fuData; if (!d) return;
-      const head = document.getElementById("fuHistoryHead"), body = document.getElementById("fuHistoryBody");
+      const d = window._fuData;
+      if (!d) return;
+      const head = document.getElementById("fuHistoryHead");
+      const body = document.getElementById("fuHistoryBody");
+
       if (inspectedHistoryTab === "matches") {
         store.userHistoryExport = d.uParts;
-        head.innerHTML = `<tr><th>Date</th><th>Tournament</th><th>Mode</th><th>Slot</th><th>IGN / FF UID</th><th>Paid</th><th>Kills/Rank</th><th>Won</th></tr>`;
-        body.innerHTML = d.uParts.map(p => `<tr><td>${p.ts?new Date(p.ts).toLocaleString():"-"}</td><td><b>${esc(p.title)}</b></td><td>${esc(p.mode)}</td><td>#${p.slotNumber||0}</td><td>${esc(p.inGameName||"-")} (${esc(p.freeFireUid||"-")})</td><td class="c-danger">${p.paid}</td><td>${p.kills} / #${p.rank||"-"}</td><td class="c-gold">${p.won}</td></tr>`).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">No matches</td></tr>`;
+        head.innerHTML = "<tr><th>Date</th><th>Tournament</th><th>Mode</th><th>Slot</th><th>IGN / FF UID</th><th>Paid</th><th>Kills/Rank</th><th>Won</th></tr>";
+        body.innerHTML = d.uParts.map(function (p) {
+          return "<tr><td>" + (p.ts ? new Date(p.ts).toLocaleString() : "-") + "</td><td><b>" + esc(p.title) + "</b></td><td>" + esc(p.mode) + "</td><td>#" + (p.slotNumber || 0) + "</td><td>" + esc(p.inGameName || "-") + " (" + esc(p.freeFireUid || "-") + ")</td><td class=\"c-danger\">" + p.paid + "</td><td>" + p.kills + " / #" + (p.rank || "-") + "</td><td class=\"c-gold\">" + p.won + "</td></tr>";
+        }).join("") || '<tr><td colspan="8" style="text-align:center;color:var(--muted);">No matches</td></tr>';
       } else if (inspectedHistoryTab === "txns") {
         store.userHistoryExport = d.uTxns;
-        head.innerHTML = `<tr><th>Tx ID</th><th>Type</th><th>Bucket</th><th>Amount</th><th>Note</th><th>Time</th></tr>`;
-        body.innerHTML = d.uTxns.map(t => `<tr><td>${(t.txId||t.id).slice(0,10)}</td><td>${t.type}</td><td>${t.walletBucket}</td><td class="${t.isCredit?"c-accent":"c-danger"}">${t.isCredit?"+":"-"}${t.amount}</td><td>${esc(t.note||"-")}</td><td>${t.timestamp?new Date(t.timestamp).toLocaleString():"-"}</td></tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No transactions</td></tr>`;
+        head.innerHTML = "<tr><th>Tx ID</th><th>Type</th><th>Bucket</th><th>Amount</th><th>Note</th><th>Time</th></tr>";
+        body.innerHTML = d.uTxns.map(function (t) {
+          return "<tr><td>" + esc((t.txId || t.id).slice(0, 10)) + "</td><td>" + esc(t.type) + "</td><td>" + esc(t.walletBucket) + "</td><td class=\"" + (t.isCredit ? "c-accent" : "c-danger") + "\">" + (t.isCredit ? "+" : "-") + t.amount + "</td><td>" + esc(t.note || "-") + "</td><td>" + (t.timestamp ? new Date(t.timestamp).toLocaleString() : "-") + "</td></tr>";
+        }).join("") || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No transactions</td></tr>';
       } else if (inspectedHistoryTab === "deposits") {
         store.userHistoryExport = d.uDeps;
-        head.innerHTML = `<tr><th>Order ID</th><th>Amount</th><th>Gateway</th><th>Status</th><th>Date</th></tr>`;
-        body.innerHTML = d.uDeps.map(x => `<tr><td>${x.orderId||x.id}</td><td>${x.amount}</td><td>${x.gateway||"SPACEPAY"}</td><td>${x.status}</td><td>${x.timestamp?new Date(x.timestamp).toLocaleString():"-"}</td></tr>`).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">No deposits</td></tr>`;
+        head.innerHTML = "<tr><th>Order ID</th><th>Amount</th><th>Gateway</th><th>Status</th><th>Date</th></tr>";
+        body.innerHTML = d.uDeps.map(function (x) {
+          return "<tr><td>" + esc(x.orderId || x.id) + "</td><td>" + esc(x.amount) + "</td><td>" + esc(x.gateway || "SPACEPAY") + "</td><td>" + esc(x.status) + "</td><td>" + (x.timestamp ? new Date(x.timestamp).toLocaleString() : "-") + "</td></tr>";
+        }).join("") || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No deposits</td></tr>';
       } else if (inspectedHistoryTab === "withdrawals") {
         store.userHistoryExport = d.uWiths;
-        head.innerHTML = `<tr><th>ID</th><th>UPI</th><th>Amount</th><th>Status</th><th>Date</th></tr>`;
-        body.innerHTML = d.uWiths.map(w => `<tr><td>${w.id.slice(0,10)}</td><td>${esc(w.upiId||"-")}</td><td>${w.amount}</td><td>${w.status}</td><td>${w.timestamp?new Date(w.timestamp).toLocaleString():"-"}</td></tr>`).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">No withdrawals</td></tr>`;
+        head.innerHTML = "<tr><th>ID</th><th>UPI</th><th>Amount</th><th>Status</th><th>Date</th></tr>";
+        body.innerHTML = d.uWiths.map(function (w) {
+          return "<tr><td>" + esc(w.id.slice(0, 10)) + "</td><td>" + esc(w.upiId || "-") + "</td><td>" + esc(w.amount) + "</td><td>" + esc(w.status) + "</td><td>" + (w.timestamp ? new Date(w.timestamp).toLocaleString() : "-") + "</td></tr>";
+        }).join("") || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No withdrawals</td></tr>';
       } else {
         store.userHistoryExport = d.uRefs;
-        head.innerHTML = `<tr><th>Joined</th><th>Name</th><th>Player ID</th><th>UID</th><th>Action</th></tr>`;
-        body.innerHTML = d.uRefs.map(x => `<tr><td>${x.createdAt?new Date(x.createdAt).toLocaleString():"-"}</td><td>${esc(getUserRealName(x))}</td><td>${esc(getUserPlayerId(x))}</td><td>${esc(x.id)}</td><td><button class="btn btn-sm" onclick="openUserInspector('${esc(x.id)}')">Inspect</button></td></tr>`).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">No invited friends</td></tr>`;
+        head.innerHTML = "<tr><th>Joined</th><th>Name</th><th>Player ID</th><th>UID</th><th>Action</th></tr>";
+        body.innerHTML = d.uRefs.map(function (x) {
+          return "<tr><td>" + (x.createdAt ? new Date(x.createdAt).toLocaleString() : "-") + "</td><td>" + esc(getUserRealName(x)) + "</td><td>" + esc(getUserPlayerId(x)) + "</td><td>" + esc(x.id) + "</td><td><button class=\"btn btn-sm\" onclick=\"openUserInspector('" + esc(x.id) + "')\">Inspect</button></td></tr>";
+        }).join("") || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No invited friends</td></tr>';
       }
     }
 
+    // MATCHES
     document.getElementById("matchSearch").oninput = renderMatches;
     document.getElementById("matchStatusFilter").onchange = renderMatches;
+
     function renderMatches() {
-      const q = document.getElementById("matchSearch").value.toLowerCase(), st = document.getElementById("matchStatusFilter").value;
-      const list = store.tournaments.filter(m => (st === "ALL" || m.status === st) && (!q || (m.title||"").toLowerCase().includes(q)));
-      document.getElementById("matchesTableBody").innerHTML = list.map(m => `<tr><td><b>${esc(m.title)}</b><div style="font-size:11px;color:var(--muted);">${m.matchTimestamp?new Date(m.matchTimestamp).toLocaleString():"-"}</div></td><td>${esc(m.modeName)} [${m.modeId}]<div style="font-size:11px;color:var(--muted);">${m.matchType} • ${m.mapName}</div></td><td>Fee: <b>${m.entryFee}</b><div style="font-size:11px;color:var(--gold);">Prize: ${m.prizePool} | Kill: ${m.perKillReward}</div></td><td><b>${m.joinedSlots||0}/${m.totalSlots}</b></td><td>${m.roomId?`ID: <b class="c-accent">${m.roomId}</b><br>Pass: <b>${m.roomPassword}</b>`:"Pending"}</td><td><span class="badge b-${m.status}">${m.status}</span></td><td><div style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-sm" onclick="openRoomModal('${m.id}')">Room</button><button class="btn btn-dark btn-sm" onclick="duplicateMatch('${m.id}')">Copy</button><button class="btn btn-danger btn-sm" onclick="delDoc('tournaments','${m.id}')">Del</button></div></td></tr>`).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No matches</td></tr>`;
-      const resSel = document.getElementById("resMatchSelect"), prev = resSel.value;
-      resSel.innerHTML = `<option value="">-- Select Tournament --</option>` + store.tournaments.map(m => `<option value="${m.id}">[${m.status}] ${esc(m.title)}</option>`).join("");
+      const q = document.getElementById("matchSearch").value.toLowerCase();
+      const st = document.getElementById("matchStatusFilter").value;
+      const list = store.tournaments.filter(function (m) {
+        return (st === "ALL" || m.status === st) && (!q || (m.title || "").toLowerCase().indexOf(q) !== -1);
+      });
+
+      document.getElementById("matchesTableBody").innerHTML = list.map(function (m) {
+        return "<tr>" +
+          "<td><b>" + esc(m.title) + "</b><div style=\"font-size:11px;color:var(--muted);\">" + (m.matchTimestamp ? new Date(m.matchTimestamp).toLocaleString() : "-") + "</div></td>" +
+          "<td>" + esc(m.modeName) + " [" + esc(m.modeId) + "]<div style=\"font-size:11px;color:var(--muted);\">" + esc(m.matchType) + " • " + esc(m.mapName) + "</div></td>" +
+          "<td>Fee: <b>" + m.entryFee + "</b><div style=\"font-size:11px;color:var(--gold);\">Prize: " + m.prizePool + " | Kill: " + m.perKillReward + "</div></td>" +
+          "<td><b>" + (m.joinedSlots || 0) + "/" + m.totalSlots + "</b></td>" +
+          "<td>" + (m.roomId ? ("ID: <b class=\"c-accent\">" + esc(m.roomId) + "</b><br>Pass: <b>" + esc(m.roomPassword) + "</b>") : "Pending") + "</td>" +
+          "<td><span class=\"badge b-" + esc(m.status) + "\">" + esc(m.status) + "</span></td>" +
+          "<td><div style=\"display:flex;gap:5px;flex-wrap:wrap;\"><button class=\"btn btn-sm\" onclick=\"openRoomModal('" + esc(m.id) + "')\">Room</button><button class=\"btn btn-dark btn-sm\" onclick=\"duplicateMatch('" + esc(m.id) + "')\">Copy</button><button class=\"btn btn-danger btn-sm\" onclick=\"delDoc('tournaments','" + esc(m.id) + "')\">Del</button></div></td>" +
+          "</tr>";
+      }).join("") || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No matches</td></tr>';
+
+      const resSel = document.getElementById("resMatchSelect");
+      const prev = resSel.value;
+      resSel.innerHTML = '<option value="">-- Select Tournament --</option>' + store.tournaments.map(function (m) {
+        return '<option value="' + esc(m.id) + '">[' + esc(m.status) + '] ' + esc(m.title) + '</option>';
+      }).join("");
       resSel.value = prev;
     }
 
     async function saveMatch(statusOverride) {
-      const title = document.getElementById("fMatchTitle").value.trim(); if (!title) return toast("Match Name required.", true);
-      const [modeId, modeName] = document.getElementById("fMatchMode").value.split("|");
-      const dt = document.getElementById("fMatchTime").value, ts = dt ? new Date(dt).getTime() : Date.now() + 3600000;
-      const eid = document.getElementById("editingMatchId").value, ref = eid ? db.collection("tournaments").doc(eid) : db.collection("tournaments").doc();
-      await ref.set({ id: ref.id, title, modeId, modeName, matchType: document.getElementById("fMatchType").value, mapName: document.getElementById("fMatchMap").value, entryFee: Number(document.getElementById("fEntryFee").value)||0, prizePool: Number(document.getElementById("fPrizePool").value)||0, perKillReward: Number(document.getElementById("fPerKill").value)||0, rankPrizesNote: document.getElementById("fRankPrizes").value.trim(), totalSlots: Number(document.getElementById("fTotalSlots").value)||48, joinedSlots: 0, matchTimestamp: ts, roomReleaseTime: ts-900000, roomId: document.getElementById("fRoomId").value.trim(), roomPassword: document.getElementById("fRoomPass").value.trim(), bannerUrl: document.getElementById("fBannerUrl").value.trim(), streamUrl: document.getElementById("fStreamUrl").value.trim(), rules: document.getElementById("fMatchRules").value.trim(), status: statusOverride, allowJoining: statusOverride === "UPCOMING" && document.getElementById("fAllowJoin").value === "true" }, { merge: true });
-      await logAudit("MATCH_SAVED", `${statusOverride}: ${title}`); document.getElementById("editingMatchId").value = ""; document.getElementById("fMatchTitle").value = ""; toast(`Match ${statusOverride}!`); document.querySelector('[data-msub="m-list"]').click();
-    }
-    document.getElementById("btnPublishMatch").onclick = () => saveMatch("UPCOMING");
-    document.getElementById("btnSaveDraftMatch").onclick = () => saveMatch("DRAFT");
-    document.getElementById("btnResetMatchForm").onclick = () => { document.getElementById("editingMatchId").value = ""; document.getElementById("fMatchTitle").value = ""; };
+      const title = document.getElementById("fMatchTitle").value.trim();
+      if (!title) return toast("Match Name required.", true);
+      const parts = document.getElementById("fMatchMode").value.split("|");
+      const modeId = parts[0];
+      const modeName = parts[1];
+      const dt = document.getElementById("fMatchTime").value;
+      const ts = dt ? new Date(dt).getTime() : Date.now() + 3600000;
+      const eid = document.getElementById("editingMatchId").value;
+      const ref = eid ? db.collection("tournaments").doc(eid) : db.collection("tournaments").doc();
 
-    window.duplicateMatch = id => {
-      const m = store.tournaments.find(x => x.id === id); if (!m) return;
+      await ref.set({
+        id: ref.id,
+        title: title,
+        modeId: modeId,
+        modeName: modeName,
+        matchType: document.getElementById("fMatchType").value,
+        mapName: document.getElementById("fMatchMap").value,
+        entryFee: Number(document.getElementById("fEntryFee").value) || 0,
+        prizePool: Number(document.getElementById("fPrizePool").value) || 0,
+        perKillReward: Number(document.getElementById("fPerKill").value) || 0,
+        rankPrizesNote: document.getElementById("fRankPrizes").value.trim(),
+        totalSlots: Number(document.getElementById("fTotalSlots").value) || 48,
+        joinedSlots: 0,
+        matchTimestamp: ts,
+        roomReleaseTime: ts - 900000,
+        roomId: document.getElementById("fRoomId").value.trim(),
+        roomPassword: document.getElementById("fRoomPass").value.trim(),
+        bannerUrl: document.getElementById("fBannerUrl").value.trim(),
+        streamUrl: document.getElementById("fStreamUrl").value.trim(),
+        rules: document.getElementById("fMatchRules").value.trim(),
+        status: statusOverride,
+        allowJoining: statusOverride === "UPCOMING" && document.getElementById("fAllowJoin").value === "true"
+      }, { merge: true });
+
+      await logAudit("MATCH_SAVED", statusOverride + ": " + title);
+      document.getElementById("editingMatchId").value = "";
+      document.getElementById("fMatchTitle").value = "";
+      toast("Match " + statusOverride + "!");
+      document.querySelector('[data-msub="m-list"]').click();
+    }
+
+    document.getElementById("btnPublishMatch").onclick = function () { saveMatch("UPCOMING"); };
+    document.getElementById("btnSaveDraftMatch").onclick = function () { saveMatch("DRAFT"); };
+    document.getElementById("btnResetMatchForm").onclick = function () {
+      document.getElementById("editingMatchId").value = "";
+      document.getElementById("fMatchTitle").value = "";
+    };
+
+    window.duplicateMatch = function (id) {
+      const m = store.tournaments.find(function (x) { return x.id === id; });
+      if (!m) return;
       document.querySelector('[data-msub="m-create"]').click();
       document.getElementById("fMatchTitle").value = m.title + " (Copy)";
-      document.getElementById("fEntryFee").value = m.entryFee || 0; document.getElementById("fPrizePool").value = m.prizePool || 0; document.getElementById("fPerKill").value = m.perKillReward || 0; document.getElementById("fTotalSlots").value = m.totalSlots || 48;
+      document.getElementById("fEntryFee").value = m.entryFee || 0;
+      document.getElementById("fPrizePool").value = m.prizePool || 0;
+      document.getElementById("fPerKill").value = m.perKillReward || 0;
+      document.getElementById("fTotalSlots").value = m.totalSlots || 48;
       toast("Match copied! Set Date/Time & Publish.");
     };
 
-    document.getElementById("btnCreateBulk").onclick = async () => {
-      const count = Math.min(20, Math.max(1, Number(document.getElementById("bCount").value)||1)), prefix = document.getElementById("bPrefix").value.trim() || "Match", [modeId, modeName] = document.getElementById("bMode").value.split("|");
-      const st = document.getElementById("bStartTime").value; let baseTs = st ? new Date(st).getTime() : Date.now() + 3600000;
-      const intMs = (Number(document.getElementById("bInterval").value)||30) * 60000, batch = db.batch();
+    document.getElementById("btnCreateBulk").onclick = async function () {
+      const count = Math.min(20, Math.max(1, Number(document.getElementById("bCount").value) || 1));
+      const prefix = document.getElementById("bPrefix").value.trim() || "Match";
+      const parts = document.getElementById("bMode").value.split("|");
+      const modeId = parts[0];
+      const modeName = parts[1];
+      const st = document.getElementById("bStartTime").value;
+      const baseTs = st ? new Date(st).getTime() : Date.now() + 3600000;
+      const intMs = (Number(document.getElementById("bInterval").value) || 30) * 60000;
+      const batch = db.batch();
+
       for (let i = 0; i < count; i++) {
-        const ref = db.collection("tournaments").doc(), ts = baseTs + i * intMs;
-        batch.set(ref, { id: ref.id, title: `${prefix} #${i+1}`, modeId, modeName, matchType: "SOLO", mapName: "Bermuda", entryFee: Number(document.getElementById("bEntry").value)||0, prizePool: Number(document.getElementById("bPrize").value)||0, perKillReward: Number(document.getElementById("bPerKill").value)||0, totalSlots: Number(document.getElementById("bSlots").value)||48, joinedSlots: 0, matchTimestamp: ts, roomReleaseTime: ts-900000, rules: "Standard Rules", bannerUrl: "", streamUrl: "", roomId: "", roomPassword: "", status: "UPCOMING", allowJoining: true });
+        const ref = db.collection("tournaments").doc();
+        const ts = baseTs + i * intMs;
+        batch.set(ref, {
+          id: ref.id,
+          title: prefix + " #" + (i + 1),
+          modeId: modeId,
+          modeName: modeName,
+          matchType: "SOLO",
+          mapName: "Bermuda",
+          entryFee: Number(document.getElementById("bEntry").value) || 0,
+          prizePool: Number(document.getElementById("bPrize").value) || 0,
+          perKillReward: Number(document.getElementById("bPerKill").value) || 0,
+          totalSlots: Number(document.getElementById("bSlots").value) || 48,
+          joinedSlots: 0,
+          matchTimestamp: ts,
+          roomReleaseTime: ts - 900000,
+          rules: "Standard Rules",
+          bannerUrl: "",
+          streamUrl: "",
+          roomId: "",
+          roomPassword: "",
+          status: "UPCOMING",
+          allowJoining: true
+        });
       }
-      await batch.commit(); toast(`${count} matches published!`); document.querySelector('[data-msub="m-list"]').click();
+      await batch.commit();
+      toast(count + " matches published!");
+      document.querySelector('[data-msub="m-list"]').click();
     };
 
-    window.openRoomModal = async id => {
-      const m = store.tournaments.find(x => x.id === id); if (!m) return;
-      document.getElementById("rmMatchId").value = m.id; document.getElementById("rmTitle").textContent = m.title; document.getElementById("rmRoomId").value = m.roomId || ""; document.getElementById("rmRoomPass").value = m.roomPassword || ""; document.getElementById("rmStatus").value = m.status || "UPCOMING"; document.getElementById("rmAllowJoin").value = String(m.allowJoining !== false);
+    window.openRoomModal = async function (id) {
+      const m = store.tournaments.find(function (x) { return x.id === id; });
+      if (!m) return;
+      document.getElementById("rmMatchId").value = m.id;
+      document.getElementById("rmTitle").textContent = m.title;
+      document.getElementById("rmRoomId").value = m.roomId || "";
+      document.getElementById("rmRoomPass").value = m.roomPassword || "";
+      document.getElementById("rmStatus").value = m.status || "UPCOMING";
+      document.getElementById("rmAllowJoin").value = String(m.allowJoining !== false);
       document.getElementById("roomModal").classList.remove("hidden");
+
       const snap = await db.collection("participations").where("tournamentId", "==", id).get();
-      const players = snap.docs.map(d => d.data()).sort((a,b) => (a.slotNumber||0)-(b.slotNumber||0));
+      const players = snap.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return (a.slotNumber || 0) - (b.slotNumber || 0); });
       document.getElementById("rmPartCount").textContent = players.length;
-      document.getElementById("rmParticipantsBody").innerHTML = players.map(p => `<tr><td>#${p.slotNumber}</td><td>${esc(p.inGameName)}</td><td>${esc(p.freeFireUid)}</td><td>${p.entryFeePaid}</td></tr>`).join("") || `<tr><td colspan="4" style="color:var(--muted);">No players</td></tr>`;
-    };
-    document.getElementById("btnCloseRm").onclick = () => document.getElementById("roomModal").classList.add("hidden");
-    document.getElementById("btnSaveRm").onclick = async () => {
-      const id = document.getElementById("rmMatchId").value;
-      await db.collection("tournaments").doc(id).update({ roomId: document.getElementById("rmRoomId").value.trim(), roomPassword: document.getElementById("rmRoomPass").value.trim(), status: document.getElementById("rmStatus").value, allowJoining: document.getElementById("rmAllowJoin").value === "true" });
-      document.getElementById("roomModal").classList.add("hidden"); toast("Room updated!");
+      document.getElementById("rmParticipantsBody").innerHTML = players.map(function (p) {
+        return "<tr><td>#" + (p.slotNumber || 0) + "</td><td>" + esc(p.inGameName) + "</td><td>" + esc(p.freeFireUid) + "</td><td>" + esc(p.entryFeePaid) + "</td></tr>";
+      }).join("") || '<tr><td colspan="4" style="color:var(--muted);">No players</td></tr>';
     };
 
-    document.getElementById("btnLoadResultPlayers").onclick = async () => {
-      const id = document.getElementById("resMatchSelect").value; if (!id) return toast("Select tournament", true);
-      settlementMatch = store.tournaments.find(m => m.id === id);
-      const sum = document.getElementById("resMatchSummary"); sum.classList.remove("hidden"); sum.innerHTML = `<b>${esc(settlementMatch.title)}</b> • Per Kill: <b>${settlementMatch.perKillReward}</b>`;
+    document.getElementById("btnCloseRm").onclick = function () {
+      document.getElementById("roomModal").classList.add("hidden");
+    };
+
+    document.getElementById("btnSaveRm").onclick = async function () {
+      const id = document.getElementById("rmMatchId").value;
+      await db.collection("tournaments").doc(id).update({
+        roomId: document.getElementById("rmRoomId").value.trim(),
+        roomPassword: document.getElementById("rmRoomPass").value.trim(),
+        status: document.getElementById("rmStatus").value,
+        allowJoining: document.getElementById("rmAllowJoin").value === "true"
+      });
+      document.getElementById("roomModal").classList.add("hidden");
+      toast("Room updated!");
+    };
+
+    document.getElementById("btnLoadResultPlayers").onclick = async function () {
+      const id = document.getElementById("resMatchSelect").value;
+      if (!id) return toast("Select tournament", true);
+      settlementMatch = store.tournaments.find(function (m) { return m.id === id; });
+      const sum = document.getElementById("resMatchSummary");
+      sum.classList.remove("hidden");
+      sum.innerHTML = "<b>" + esc(settlementMatch.title) + "</b> • Per Kill: <b>" + settlementMatch.perKillReward + "</b>";
+
       const snap = await db.collection("participations").where("tournamentId", "==", id).get();
-      settlementPlayers = snap.docs.map(d => ({ docId: d.id, ...d.data() })).sort((a,b) => (a.slotNumber||0)-(b.slotNumber||0));
-      document.getElementById("resPlayersBody").innerHTML = settlementPlayers.map((p,i) => `<tr><td>#${p.slotNumber}</td><td><b>${esc(p.inGameName)}</b></td><td>${esc(p.freeFireUid)}</td><td><input type="number" id="rk_${i}" value="${p.rank||0}" style="width:65px;"/></td><td><input type="number" id="kl_${i}" value="${p.kills||0}" style="width:70px;" oninput="calcRow(${i})"/></td><td><input type="number" id="bn_${i}" value="0" style="width:85px;" oninput="calcRow(${i})"/></td><td><b class="c-accent" id="tot_${i}">0</b></td></tr>`).join("");
-      settlementPlayers.forEach((_,i) => window.calcRow(i));
+      settlementPlayers = snap.docs.map(function (d) {
+        return Object.assign({ docId: d.id }, d.data());
+      }).sort(function (a, b) { return (a.slotNumber || 0) - (b.slotNumber || 0); });
+
+      document.getElementById("resPlayersBody").innerHTML = settlementPlayers.map(function (p, i) {
+        return "<tr><td>#" + (p.slotNumber || 0) + "</td><td><b>" + esc(p.inGameName) + "</b></td><td>" + esc(p.freeFireUid) + "</td>" +
+          '<td><input type="number" id="rk_' + i + '" value="' + (p.rank || 0) + '" style="width:65px;"/></td>' +
+          '<td><input type="number" id="kl_' + i + '" value="' + (p.kills || 0) + '" style="width:70px;" oninput="calcRow(' + i + ')"/></td>' +
+          '<td><input type="number" id="bn_' + i + '" value="0" style="width:85px;" oninput="calcRow(' + i + ')"/></td>' +
+          '<td><b class="c-accent" id="tot_' + i + '">0</b></td></tr>';
+      }).join("");
+
+      settlementPlayers.forEach(function (_, i) { window.calcRow(i); });
       document.getElementById("btnApproveResults").classList.toggle("hidden", !settlementPlayers.length);
     };
-    window.calcRow = i => { const pk = Number(settlementMatch?.perKillReward||0), k = Number(document.getElementById(`kl_${i}`).value)||0, b = Number(document.getElementById(`bn_${i}`).value)||0; document.getElementById(`tot_${i}`).textContent = k*pk+b; };
-    document.getElementById("btnApproveResults").onclick = async () => {
+
+    window.calcRow = function (i) {
+      const pk = Number((settlementMatch && settlementMatch.perKillReward) || 0);
+      const k = Number(document.getElementById("kl_" + i).value) || 0;
+      const b = Number(document.getElementById("bn_" + i).value) || 0;
+      document.getElementById("tot_" + i).textContent = k * pk + b;
+    };
+
+    document.getElementById("btnApproveResults").onclick = async function () {
       if (!settlementMatch || !settlementPlayers.length) return;
-      const pk = Number(settlementMatch.perKillReward||0), batch = db.batch(), now = Date.now();
-      settlementPlayers.forEach((p,i) => {
-        const rank = Number(document.getElementById(`rk_${i}`).value)||0, kills = Number(document.getElementById(`kl_${i}`).value)||0, bonus = Number(document.getElementById(`bn_${i}`).value)||0, won = kills*pk+bonus;
-        batch.update(db.collection("participations").doc(p.docId), { rank, kills, winningCoins: won });
+      const pk = Number(settlementMatch.perKillReward || 0);
+      const batch = db.batch();
+      const now = Date.now();
+
+      settlementPlayers.forEach(function (p, i) {
+        const rank = Number(document.getElementById("rk_" + i).value) || 0;
+        const kills = Number(document.getElementById("kl_" + i).value) || 0;
+        const bonus = Number(document.getElementById("bn_" + i).value) || 0;
+        const won = kills * pk + bonus;
+        batch.update(db.collection("participations").doc(p.docId), { rank: rank, kills: kills, winningCoins: won });
         if (won > 0 && p.userId) {
           batch.update(db.collection("users").doc(p.userId), { winCoins: FieldValue.increment(won) });
           const tx = db.collection("transactions").doc();
-          batch.set(tx, { txId: tx.id, userId: p.userId, type: "MATCH_WIN", walletBucket: "WIN_COINS", amount: won, isCredit: true, status: "SUCCESS", note: `Won ${won} in ${settlementMatch.title}`, timestamp: now });
+          batch.set(tx, {
+            txId: tx.id,
+            userId: p.userId,
+            type: "MATCH_WIN",
+            walletBucket: "WIN_COINS",
+            amount: won,
+            isCredit: true,
+            status: "SUCCESS",
+            note: "Won " + won + " in " + settlementMatch.title,
+            timestamp: now
+          });
         }
       });
       batch.update(db.collection("tournaments").doc(settlementMatch.id), { status: "COMPLETED", allowJoining: false });
-      await batch.commit(); toast("Winnings credited!");
+      await batch.commit();
+      toast("Winnings credited!");
     };
 
-    document.getElementById("btnSaveGameMode").onclick = async () => {
-      const id = document.getElementById("gmId").value.trim(), name = document.getElementById("gmName").value.trim();
+    // GAME MODES
+    document.getElementById("btnSaveGameMode").onclick = async function () {
+      const id = document.getElementById("gmId").value.trim();
+      const name = document.getElementById("gmName").value.trim();
       if (!id || !name) return toast("ID & Name required", true);
       const st = document.getElementById("gmActive").value;
-      await db.collection("gameModes").doc(id).set({ id, name, subtitle: document.getElementById("gmSubtitle").value.trim(), imageUrl: document.getElementById("gmImage").value.trim(), displayOrder: Number(document.getElementById("gmOrder").value)||1, isActive: st==="true", comingSoon: st==="coming_soon", status: st==="true"?"ACTIVE":(st==="coming_soon"?"COMING_SOON":"INACTIVE") }, { merge: true });
+      await db.collection("gameModes").doc(id).set({
+        id: id,
+        name: name,
+        subtitle: document.getElementById("gmSubtitle").value.trim(),
+        imageUrl: document.getElementById("gmImage").value.trim(),
+        displayOrder: Number(document.getElementById("gmOrder").value) || 1,
+        isActive: st === "true",
+        comingSoon: st === "coming_soon",
+        status: st === "true" ? "ACTIVE" : (st === "coming_soon" ? "COMING_SOON" : "INACTIVE")
+      }, { merge: true });
       toast("Game mode saved!");
     };
-    window.editGameMode = id => { const g = getMergedGameModes().find(x => x.id === id); if (!g) return; document.getElementById("gmId").value = g.id; document.getElementById("gmName").value = g.name; document.getElementById("gmSubtitle").value = g.subtitle||""; document.getElementById("gmOrder").value = g.displayOrder||1; document.getElementById("gmImage").value = g.imageUrl||""; };
-    function renderGameModes() {
-      document.getElementById("gameModesBody").innerHTML = getMergedGameModes().map(g => `<tr><td>${g.displayOrder||0}</td><td><code>${g.id}</code></td><td><b>${esc(g.name)}</b></td><td>${g.imageUrl?`<img src="${g.imageUrl}" style="height:36px;border-radius:6px;"/>`:"Default"}</td><td>${g.isActive!==false?"ACTIVE":"OFF"}</td><td><button class="btn btn-dark btn-sm" onclick="editGameMode('${g.id}')">Edit</button></td></tr>`).join("");
-    }
 
-    document.getElementById("btnSaveBanner").onclick = async () => {
-      const url = document.getElementById("bnUrl").value.trim(); if (!url) return toast("Image URL required", true);
-      const ref = db.collection("banners").doc();
-      await ref.set({ id: ref.id, title: document.getElementById("bnTitle").value.trim(), imageUrl: url, clickLink: document.getElementById("bnLink").value.trim(), order: Number(document.getElementById("bnOrder").value)||5, isActive: document.getElementById("bnActive").value==="true" });
-      toast("Banner published!");
+    document.getElementById("btnResetGameMode").onclick = function () {
+      document.getElementById("gmId").value = "";
+      document.getElementById("gmName").value = "";
+      document.getElementById("gmSubtitle").value = "";
+      document.getElementById("gmOrder").value = "1";
+      document.getElementById("gmImage").value = "";
     };
-    function renderBanners() {
-      document.getElementById("bannersBody").innerHTML = store.banners.map(b => `<tr><td>${b.order||1}</td><td>${esc(b.title||"Banner")}</td><td><img src="${b.imageUrl}" style="height:38px;border-radius:6px;"/></td><td>${esc(b.clickLink||"-")}</td><td>${b.isActive?"ACTIVE":"OFF"}</td><td><button class="btn btn-danger btn-sm" onclick="delDoc('banners','${b.id}')">Del</button></td></tr>`).join("");
-    }
 
-    document.getElementById("userSearchInput").oninput = renderUsers;
-    function renderUsers() {
-      const q = document.getElementById("userSearchInput").value.toLowerCase();
-      const list = store.users.filter(u => !q || getUserPlayerId(u).toLowerCase().includes(q) || getUserRealName(u).toLowerCase().includes(q) || (u.username||"").toLowerCase().includes(q) || (u.email||"").toLowerCase().includes(q) || (u.mobile||"").toLowerCase().includes(q) || (u.id||"").toLowerCase().includes(q) || (u.defaultFfUid||u.ffUid||"").toLowerCase().includes(q));
-      document.getElementById("usersBody").innerHTML = list.map(u => {
-        const pId = getUserPlayerId(u), total = (u.depositCoins||0)+(u.winCoins||0)+(u.bonusCoins||0)+(u.referralCoins||0);
-        return `<tr><td><b>${esc(getUserRealName(u))}</b><div style="font-size:11px;color:var(--muted);">@${esc(u.username||"Player")}</div><code class="c-accent" style="cursor:pointer;" onclick="copyText('${esc(pId)}','Player ID')">ID: ${esc(pId)}</code></td><td><code style="font-size:11px;cursor:pointer;" onclick="copyText('${esc(u.id)}','UID')">${esc(u.id)}</code><div style="font-size:11px;color:var(--gold);">FF: ${esc(u.defaultIgn||"-")} (${esc(u.defaultFfUid||"-")})</div></td><td><b>${total}</b> <span style="font-size:11px;color:var(--muted);">(D:${u.depositCoins||0}|W:${u.winCoins||0})</span></td><td>${esc(u.deviceModel||"Unbound")}</td><td><span class="badge ${u.isBlocked?"b-BLOCKED":"b-ACTIVE"}">${u.isBlocked?"BLOCKED":"ACTIVE"}</span></td><td><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn btn-gold btn-sm" onclick="openUserInspector('${esc(u.id)}')">360°</button><button class="btn btn-sm" onclick="prefillWallet('${esc(u.id)}')">Wallet</button><button class="btn btn-dark btn-sm" onclick="resetDevice('${esc(u.id)}')">Reset</button><button class="btn btn-danger btn-sm" onclick="toggleBlock('${esc(u.id)}',${!!u.isBlocked})">${u.isBlocked?"Unblock":"Block"}</button></div></td></tr>`;
+    window.editGameMode = function (id) {
+      const g = getMergedGameModes().find(function (x) { return x.id === id; });
+      if (!g) return;
+      document.getElementById("gmId").value = g.id;
+      document.getElementById("gmName").value = g.name;
+      document.getElementById("gmSubtitle").value = g.subtitle || "";
+      document.getElementById("gmOrder").value = g.displayOrder || 1;
+      document.getElementById("gmImage").value = g.imageUrl || "";
+    };
+
+    function renderGameModes() {
+      document.getElementById("gameModesBody").innerHTML = getMergedGameModes().map(function (g) {
+        return "<tr><td>" + (g.displayOrder || 0) + "</td><td><code>" + esc(g.id) + "</code></td><td><b>" + esc(g.name) + "</b></td><td>" +
+          (g.imageUrl ? '<img src="' + esc(g.imageUrl) + '" style="height:36px;border-radius:6px;"/>' : "Default") +
+          "</td><td>" + (g.isActive !== false ? "ACTIVE" : "OFF") + "</td><td><button class=\"btn btn-dark btn-sm\" onclick=\"editGameMode('" + esc(g.id) + "')\">Edit</button></td></tr>";
       }).join("");
     }
-    window.prefillWallet = uid => { switchSection("sec-wallet"); document.getElementById("wUserId").value = uid; };
-    window.resetDevice = async uid => { await db.collection("users").doc(uid).update({ boundDeviceId: "", deviceModel: "", isDeviceVerified: false }); toast("Device reset!"); };
-    window.toggleBlock = async (uid, b) => { await db.collection("users").doc(uid).update({ isBlocked: !b }); toast(!b ? "Blocked" : "Unblocked"); };
 
-    document.getElementById("btnAdjustWallet").onclick = async () => {
-      const uid = document.getElementById("wUserId").value.trim(), bucket = document.getElementById("wBucket").value, action = document.getElementById("wAction").value, amount = Number(document.getElementById("wAmount").value)||0, reason = document.getElementById("wReason").value.trim();
+    // BANNERS
+    document.getElementById("btnSaveBanner").onclick = async function () {
+      const url = document.getElementById("bnUrl").value.trim();
+      if (!url) return toast("Image URL required", true);
+      const ref = db.collection("banners").doc();
+      await ref.set({
+        id: ref.id,
+        title: document.getElementById("bnTitle").value.trim(),
+        imageUrl: url,
+        clickLink: document.getElementById("bnLink").value.trim(),
+        order: Number(document.getElementById("bnOrder").value) || 5,
+        isActive: document.getElementById("bnActive").value === "true"
+      });
+      toast("Banner published!");
+    };
+
+    function renderBanners() {
+      document.getElementById("bannersBody").innerHTML = store.banners.map(function (b) {
+        return "<tr><td>" + (b.order || 1) + "</td><td>" + esc(b.title || "Banner") + "</td><td><img src=\"" + esc(b.imageUrl) + "\" style=\"height:38px;border-radius:6px;\"/></td><td>" + esc(b.clickLink || "-") + "</td><td>" + (b.isActive ? "ACTIVE" : "OFF") + "</td><td><button class=\"btn btn-danger btn-sm\" onclick=\"delDoc('banners','" + esc(b.id) + "')\">Del</button></td></tr>";
+      }).join("");
+    }
+
+    // USERS
+    document.getElementById("userSearchInput").oninput = renderUsers;
+
+    function renderUsers() {
+      const q = document.getElementById("userSearchInput").value.toLowerCase();
+      const list = store.users.filter(function (u) {
+        if (!q) return true;
+        return getUserPlayerId(u).toLowerCase().indexOf(q) !== -1 ||
+          getUserRealName(u).toLowerCase().indexOf(q) !== -1 ||
+          (u.username || "").toLowerCase().indexOf(q) !== -1 ||
+          (u.email || "").toLowerCase().indexOf(q) !== -1 ||
+          (u.mobile || "").toLowerCase().indexOf(q) !== -1 ||
+          (u.id || "").toLowerCase().indexOf(q) !== -1 ||
+          (u.defaultFfUid || u.ffUid || "").toLowerCase().indexOf(q) !== -1;
+      });
+
+      document.getElementById("usersBody").innerHTML = list.map(function (u) {
+        const pId = getUserPlayerId(u);
+        const total = (u.depositCoins || 0) + (u.winCoins || 0) + (u.bonusCoins || 0) + (u.referralCoins || 0);
+        return "<tr>" +
+          "<td><b>" + esc(getUserRealName(u)) + "</b><div style=\"font-size:11px;color:var(--muted);\">@" + esc(u.username || "Player") + "</div><code class=\"c-accent\" style=\"cursor:pointer;\" onclick=\"copyText('" + esc(pId) + "','Player ID')\">ID: " + esc(pId) + "</code></td>" +
+          "<td><code style=\"font-size:11px;cursor:pointer;\" onclick=\"copyText('" + esc(u.id) + "','UID')\">" + esc(u.id) + "</code><div style=\"font-size:11px;color:var(--gold);\">FF: " + esc(u.defaultIgn || "-") + " (" + esc(u.defaultFfUid || "-") + ")</div></td>" +
+          "<td><b>" + total + "</b> <span style=\"font-size:11px;color:var(--muted);\">(D:" + (u.depositCoins || 0) + "|W:" + (u.winCoins || 0) + ")</span></td>" +
+          "<td>" + esc(u.deviceModel || "Unbound") + "</td>" +
+          "<td><span class=\"badge " + (u.isBlocked ? "b-BLOCKED" : "b-ACTIVE") + "\">" + (u.isBlocked ? "BLOCKED" : "ACTIVE") + "</span></td>" +
+          "<td><div style=\"display:flex;gap:4px;flex-wrap:wrap;\">" +
+          "<button class=\"btn btn-gold btn-sm\" onclick=\"openUserInspector('" + esc(u.id) + "')\">360°</button>" +
+          "<button class=\"btn btn-sm\" onclick=\"prefillWallet('" + esc(u.id) + "')\">Wallet</button>" +
+          "<button class=\"btn btn-dark btn-sm\" onclick=\"resetDevice('" + esc(u.id) + "')\">Reset</button>" +
+          "<button class=\"btn btn-danger btn-sm\" onclick=\"toggleBlock('" + esc(u.id) + "'," + (!!u.isBlocked) + ")\">" + (u.isBlocked ? "Unblock" : "Block") + "</button>" +
+          "</div></td></tr>";
+      }).join("");
+    }
+
+    window.prefillWallet = function (uid) {
+      window.switchSection("sec-wallet");
+      document.getElementById("wUserId").value = uid;
+    };
+
+    window.resetDevice = async function (uid) {
+      await db.collection("users").doc(uid).update({ boundDeviceId: "", deviceModel: "", isDeviceVerified: false });
+      toast("Device reset!");
+    };
+
+    window.toggleBlock = async function (uid, b) {
+      await db.collection("users").doc(uid).update({ isBlocked: !b });
+      toast(!b ? "Blocked" : "Unblocked");
+    };
+
+    // WALLET
+    document.getElementById("btnAdjustWallet").onclick = async function () {
+      const uid = document.getElementById("wUserId").value.trim();
+      const bucket = document.getElementById("wBucket").value;
+      const action = document.getElementById("wAction").value;
+      const amount = Number(document.getElementById("wAmount").value) || 0;
+      const reason = document.getElementById("wReason").value.trim();
       if (!uid || amount <= 0 || !reason) return toast("UID, amount & reason required", true);
+
       const batch = db.batch();
-      batch.update(db.collection("users").doc(uid), { [bucket]: FieldValue.increment(action==="CREDIT"?amount:-amount) });
+      batch.update(db.collection("users").doc(uid), { [bucket]: FieldValue.increment(action === "CREDIT" ? amount : -amount) });
       const tx = db.collection("transactions").doc();
-      batch.set(tx, { txId: tx.id, userId: uid, type: "ADMIN_ADJUST", walletBucket: bucket.toUpperCase(), amount, isCredit: action==="CREDIT", status: "SUCCESS", note: reason, timestamp: Date.now() });
-      await batch.commit(); toast("Wallet updated!");
+      batch.set(tx, {
+        txId: tx.id,
+        userId: uid,
+        type: "ADMIN_ADJUST",
+        walletBucket: bucket.toUpperCase(),
+        amount: amount,
+        isCredit: action === "CREDIT",
+        status: "SUCCESS",
+        note: reason,
+        timestamp: Date.now()
+      });
+      await batch.commit();
+      toast("Wallet updated!");
     };
 
-    function renderTxLedger() { document.getElementById("txLedgerBody").innerHTML = store.transactions.slice(0,60).map(t => `<tr><td>${(t.txId||t.id).slice(0,10)}</td><td>${esc(t.userId)}</td><td>${t.type}</td><td class="${t.isCredit?"c-accent":"c-danger"}">${t.isCredit?"+":"-"}${t.amount}</td><td>${esc(t.note||"-")}</td><td>${t.timestamp?new Date(t.timestamp).toLocaleString():"-"}</td></tr>`).join(""); }
-    document.getElementById("btnSavePaymentCfg").onclick = async () => { await db.collection("appConfig").doc("payment").set({ spacepayCreateOrderUrl: document.getElementById("payGatewayUrl").value.trim(), minDeposit: Number(document.getElementById("payMinDep").value)||10, minWithdraw: Number(document.getElementById("payMinWith").value)||50 }, { merge: true }); toast("Saved!"); };
-    function renderDeposits() { document.getElementById("depositsBody").innerHTML = store.deposits.map(d => `<tr><td>${d.orderId||d.id}</td><td>${esc(d.username||d.userId)}</td><td>${d.amount}</td><td>${d.gateway||"SPACEPAY"}</td><td>${d.status}</td><td>${d.timestamp?new Date(d.timestamp).toLocaleString():"-"}</td></tr>`).join(""); }
-    function renderWithdrawals() { document.getElementById("withdrawalsBody").innerHTML = store.withdrawals.map(w => `<tr><td>${esc(w.username||w.userId)}</td><td>${esc(w.upiId||"-")}</td><td>${w.amount}</td><td>${w.timestamp?new Date(w.timestamp).toLocaleString():"-"}</td><td>${w.status||"PENDING"}</td><td>${(w.status||"PENDING")==="PENDING"?`<button class="btn btn-sm" onclick="processWithdrawal('${w.id}','${w.userId}',${w.amount},'${w.txId||""}','APPROVED')">Approve</button> <button class="btn btn-danger btn-sm" onclick="processWithdrawal('${w.id}','${w.userId}',${w.amount},'${w.txId||""}','REJECTED')">Reject</button>`:"Done"}</td></tr>`).join(""); }
-    window.processWithdrawal = async (id, uid, amt, txId, st) => {
-      const batch = db.batch(); batch.update(db.collection("withdrawalRequests").doc(id), { status: st, processedAt: Date.now() });
-      if (txId) batch.update(db.collection("transactions").doc(txId), { status: st==="APPROVED"?"SUCCESS":"FAILED" });
-      if (st === "REJECTED" && uid) batch.update(db.collection("users").doc(uid), { winCoins: FieldValue.increment(Number(amt)||0) });
-      await batch.commit(); toast(`Withdrawal ${st}`);
+    function renderTxLedger() {
+      document.getElementById("txLedgerBody").innerHTML = store.transactions.slice(0, 60).map(function (t) {
+        return "<tr><td>" + esc((t.txId || t.id).slice(0, 10)) + "</td><td>" + esc(t.userId) + "</td><td>" + esc(t.type) + "</td><td class=\"" + (t.isCredit ? "c-accent" : "c-danger") + "\">" + (t.isCredit ? "+" : "-") + t.amount + "</td><td>" + esc(t.note || "-") + "</td><td>" + (t.timestamp ? new Date(t.timestamp).toLocaleString() : "-") + "</td></tr>";
+      }).join("");
+    }
+
+    // DEPOSITS & WITHDRAWALS
+    document.getElementById("btnSavePaymentCfg").onclick = async function () {
+      await db.collection("appConfig").doc("payment").set({
+        spacepayCreateOrderUrl: document.getElementById("payGatewayUrl").value.trim(),
+        minDeposit: Number(document.getElementById("payMinDep").value) || 10,
+        minWithdraw: Number(document.getElementById("payMinWith").value) || 50
+      }, { merge: true });
+      toast("Saved!");
     };
 
-    document.getElementById("btnSaveBonusCfg").onclick = async () => { await db.collection("appConfig").doc("bonusSettings").set({ firstDepositEnabled: document.getElementById("bnsEnabled").value==="true", firstDepositPercent: Number(document.getElementById("bnsPercent").value)||25 }, { merge: true }); toast("Bonus saved!"); };
+    function renderDeposits() {
+      document.getElementById("depositsBody").innerHTML = store.deposits.map(function (d) {
+        return "<tr><td>" + esc(d.orderId || d.id) + "</td><td>" + esc(d.username || d.userId) + "</td><td>" + esc(d.amount) + "</td><td>" + esc(d.gateway || "SPACEPAY") + "</td><td>" + esc(d.status) + "</td><td>" + (d.timestamp ? new Date(d.timestamp).toLocaleString() : "-") + "</td></tr>";
+      }).join("");
+    }
+
+    function renderWithdrawals() {
+      document.getElementById("withdrawalsBody").innerHTML = store.withdrawals.map(function (w) {
+        const st = w.status || "PENDING";
+        const acts = st === "PENDING"
+          ? '<button class="btn btn-sm" onclick="processWithdrawal(\'' + esc(w.id) + '\',\'' + esc(w.userId) + '\',' + (Number(w.amount) || 0) + ',\'' + esc(w.txId || "") + '\',\'APPROVED\')">Approve</button> ' +
+            '<button class="btn btn-danger btn-sm" onclick="processWithdrawal(\'' + esc(w.id) + '\',\'' + esc(w.userId) + '\',' + (Number(w.amount) || 0) + ',\'' + esc(w.txId || "") + '\',\'REJECTED\')">Reject</button>'
+          : "Done";
+        return "<tr><td>" + esc(w.username || w.userId) + "</td><td>" + esc(w.upiId || "-") + "</td><td>" + esc(w.amount) + "</td><td>" + (w.timestamp ? new Date(w.timestamp).toLocaleString() : "-") + "</td><td>" + esc(st) + "</td><td>" + acts + "</td></tr>";
+      }).join("");
+    }
+
+    window.processWithdrawal = async function (id, uid, amt, txId, st) {
+      const batch = db.batch();
+      batch.update(db.collection("withdrawalRequests").doc(id), { status: st, processedAt: Date.now() });
+      if (txId) {
+        batch.update(db.collection("transactions").doc(txId), { status: st === "APPROVED" ? "SUCCESS" : "FAILED" });
+      }
+      if (st === "REJECTED" && uid) {
+        batch.update(db.collection("users").doc(uid), { winCoins: FieldValue.increment(Number(amt) || 0) });
+      }
+      await batch.commit();
+      toast("Withdrawal " + st);
+    };
+
+    // BONUS & REFERRALS
+    document.getElementById("btnSaveBonusCfg").onclick = async function () {
+      await db.collection("appConfig").doc("bonusSettings").set({
+        firstDepositEnabled: document.getElementById("bnsEnabled").value === "true",
+        firstDepositPercent: Number(document.getElementById("bnsPercent").value) || 25
+      }, { merge: true });
+      toast("Bonus saved!");
+    };
 
     document.getElementById("refSearchInput").oninput = renderReferrals;
+
     function renderReferrals() {
-      let tRefs = 0, tCoins = 0, act = 0;
-      const all = store.users.map(u => { const c = Number(u.totalReferrals??u.referralCount??0), cn = Number(u.referralCoins||0); tRefs += c; tCoins += cn; if (c>0||cn>0) act++; return { uid: u.id, username: u.username||"Player", email: u.email||"-", code: getUserPlayerId(u), by: u.referredBy||"-", count: c, coins: cn }; }).sort((a,b) => b.count-a.count || b.coins-a.coins);
+      let tRefs = 0;
+      let tCoins = 0;
+      let act = 0;
+      const all = store.users.map(function (u) {
+        const c = Number(u.totalReferrals != null ? u.totalReferrals : (u.referralCount || 0));
+        const cn = Number(u.referralCoins || 0);
+        tRefs += c;
+        tCoins += cn;
+        if (c > 0 || cn > 0) act += 1;
+        return {
+          uid: u.id,
+          username: u.username || "Player",
+          email: u.email || "-",
+          code: getUserPlayerId(u),
+          by: u.referredBy || "-",
+          count: c,
+          coins: cn
+        };
+      }).sort(function (a, b) { return (b.count - a.count) || (b.coins - a.coins); });
+
       store.referrals = all;
-      document.getElementById("refKpiTotal").textContent = tRefs; document.getElementById("refKpiCoins").textContent = tCoins; document.getElementById("refKpiActive").textContent = act;
-      const q = (document.getElementById("refSearchInput").value||"").toLowerCase();
-      document.getElementById("referralsTableBody").innerHTML = all.filter(r => !q || r.username.toLowerCase().includes(q) || r.code.toLowerCase().includes(q)).slice(0,60).map((r,i) => `<tr><td>#${i+1}</td><td><b>${esc(r.username)}</b></td><td><code>${esc(r.code)}</code></td><td>${esc(r.by)}</td><td><b>${r.count}</b></td><td class="c-gold"><b>${r.coins}</b></td><td><button class="btn btn-gold btn-sm" onclick="openUserInspector('${esc(r.uid)}')">360°</button></td></tr>`).join("");
+      document.getElementById("refKpiTotal").textContent = tRefs;
+      document.getElementById("refKpiCoins").textContent = tCoins;
+      document.getElementById("refKpiActive").textContent = act;
+
+      const q = (document.getElementById("refSearchInput").value || "").toLowerCase();
+      document.getElementById("referralsTableBody").innerHTML = all.filter(function (r) {
+        return !q || r.username.toLowerCase().indexOf(q) !== -1 || r.code.toLowerCase().indexOf(q) !== -1;
+      }).slice(0, 60).map(function (r, i) {
+        return "<tr><td>#" + (i + 1) + "</td><td><b>" + esc(r.username) + "</b></td><td><code>" + esc(r.code) + "</code></td><td>" + esc(r.by) + "</td><td><b>" + r.count + "</b></td><td class=\"c-gold\"><b>" + r.coins + "</b></td><td><button class=\"btn btn-gold btn-sm\" onclick=\"openUserInspector('" + esc(r.uid) + "')\">360°</button></td></tr>";
+      }).join("");
     }
-    document.getElementById("btnSaveRefCfg").onclick = async () => {
-      const rewardAmount = Number(document.getElementById("refReward").value)||0;
-      await db.collection("appConfig").doc("referralSettings").set({ enabled: document.getElementById("refEnabled").value==="true", rewardAmount, newUserBonus: Number(document.getElementById("refNewUserBonus").value)||0, maxReferralsPerUser: Math.max(0, Math.floor(Number(document.getElementById("refMaxPerUser").value)||0)), eligibility: document.getElementById("refRule").value.trim(), shareMessage: document.getElementById("refShareMsg").value.trim(), updatedAt: Date.now() }, { merge: true });
-      document.getElementById("refKpiRate").textContent = `${rewardAmount} Coins`; toast("Referral settings saved!");
+
+    document.getElementById("btnSaveRefCfg").onclick = async function () {
+      const rewardAmount = Number(document.getElementById("refReward").value) || 0;
+      await db.collection("appConfig").doc("referralSettings").set({
+        enabled: document.getElementById("refEnabled").value === "true",
+        rewardAmount: rewardAmount,
+        newUserBonus: Number(document.getElementById("refNewUserBonus").value) || 0,
+        maxReferralsPerUser: Math.max(0, Math.floor(Number(document.getElementById("refMaxPerUser").value) || 0)),
+        eligibility: document.getElementById("refRule").value.trim(),
+        shareMessage: document.getElementById("refShareMsg").value.trim(),
+        updatedAt: Date.now()
+      }, { merge: true });
+      document.getElementById("refKpiRate").textContent = rewardAmount + " Coins";
+      toast("Referral settings saved!");
     };
 
-    document.getElementById("btnSendNotif").onclick = async () => { const ref = db.collection("notifications").doc(); await ref.set({ id: ref.id, title: document.getElementById("ntTitle").value.trim(), message: document.getElementById("ntMsg").value.trim(), audience: document.getElementById("ntAudience").value, targetId: document.getElementById("ntTargetId").value.trim(), timestamp: Date.now() }); toast("Sent!"); };
-    document.getElementById("btnSaveAnnouncement").onclick = async () => { const ref = db.collection("announcements").doc(); await ref.set({ id: ref.id, message: document.getElementById("annMsg").value.trim(), isActive: document.getElementById("annActive").value==="true", createdAt: Date.now() }); toast("Published!"); };
-    function renderAnnouncements() { document.getElementById("annBody").innerHTML = store.announcements.map(a => `<tr><td>${esc(a.message)}</td><td>${a.isActive?"ACTIVE":"OFF"}</td><td><button class="btn btn-danger btn-sm" onclick="delDoc('announcements','${a.id}')">Del</button></td></tr>`).join(""); }
-    function renderSupport() { document.getElementById("supportBody").innerHTML = store.support.map(t => `<tr><td>${esc(t.userId)}</td><td>${esc(t.category||"General")}</td><td>${esc(t.message)}</td><td>${t.status||"OPEN"}</td><td><button class="btn btn-sm" onclick="closeTicket('${t.id}')">Resolve</button></td></tr>`).join(""); }
-    window.closeTicket = async id => { await db.collection("supportTickets").doc(id).update({ status: "RESOLVED" }); toast("Resolved!"); };
-    document.getElementById("btnAddStaff").onclick = async () => { const uid = document.getElementById("stUid").value.trim(); if (!uid) return; await db.collection("admins").doc(uid).set({ uid, name: document.getElementById("stName").value.trim(), role: document.getElementById("stRole").value, addedAt: Date.now() }); toast("Staff added!"); };
-    function renderStaff() { document.getElementById("staffBody").innerHTML = store.staff.map(s => `<tr><td><code>${s.id}</code></td><td>${esc(s.name||"Admin")}</td><td>${s.role||"SUPER_ADMIN"}</td><td><button class="btn btn-danger btn-sm" onclick="delDoc('admins','${s.id}')">Revoke</button></td></tr>`).join(""); }
-    document.getElementById("btnSaveSettings").onclick = async () => { await db.collection("appConfig").doc("general").set({ appName: document.getElementById("cfgAppName").value.trim(), supportUrl: document.getElementById("cfgSupportUrl").value.trim(), maintenanceMode: document.getElementById("cfgMaint").value==="true", minAppVersion: document.getElementById("cfgMinVer").value.trim(), privacyUrl: document.getElementById("cfgPrivacy").value.trim(), termsUrl: document.getElementById("cfgTerms").value.trim() }, { merge: true }); toast("Settings saved!"); };
-    document.getElementById("btnSaveWebsiteCfg").onclick = async () => {
-      const opt = id => { const r = document.getElementById(id).value.trim(); return r==="" ? null : (Number.isFinite(Number(r)) ? Number(r) : null); };
-      await db.collection("appConfig").doc("website").set({ apkDownloadUrl: document.getElementById("webApkUrl").value.trim(), apkVersion: document.getElementById("webApkVersion").value.trim()||"v1.0.0", homeScreenshotUrl: document.getElementById("shotHomeUrl").value.trim(), walletScreenshotUrl: document.getElementById("shotWalletUrl").value.trim(), addCoinsScreenshotUrl: document.getElementById("shotAddUrl").value.trim(), withdrawScreenshotUrl: document.getElementById("shotWithdrawUrl").value.trim(), supportScreenshotUrl: document.getElementById("shotSupportUrl").value.trim(), registeredPlayersOverride: opt("statOverridePlayers"), matchesCompletedOverride: opt("statOverrideMatches"), newTournamentsOverride: opt("statOverrideNewTourneys"), updatedAt: Date.now() }, { merge: true });
+    // NOTIFS, ANNOUNCEMENTS, SUPPORT, STAFF, SETTINGS, LOGS
+    document.getElementById("btnSendNotif").onclick = async function () {
+      const ref = db.collection("notifications").doc();
+      await ref.set({
+        id: ref.id,
+        title: document.getElementById("ntTitle").value.trim(),
+        message: document.getElementById("ntMsg").value.trim(),
+        audience: document.getElementById("ntAudience").value,
+        targetId: document.getElementById("ntTargetId").value.trim(),
+        timestamp: Date.now()
+      });
+      toast("Sent!");
+    };
+
+    document.getElementById("btnSaveAnnouncement").onclick = async function () {
+      const ref = db.collection("announcements").doc();
+      await ref.set({
+        id: ref.id,
+        message: document.getElementById("annMsg").value.trim(),
+        isActive: document.getElementById("annActive").value === "true",
+        createdAt: Date.now()
+      });
+      toast("Published!");
+    };
+
+    function renderAnnouncements() {
+      document.getElementById("annBody").innerHTML = store.announcements.map(function (a) {
+        return "<tr><td>" + esc(a.message) + "</td><td>" + (a.isActive ? "ACTIVE" : "OFF") + "</td><td><button class=\"btn btn-danger btn-sm\" onclick=\"delDoc('announcements','" + esc(a.id) + "')\">Del</button></td></tr>";
+      }).join("");
+    }
+
+    function renderSupport() {
+      document.getElementById("supportBody").innerHTML = store.support.map(function (t) {
+        return "<tr><td>" + esc(t.userId) + "</td><td>" + esc(t.category || "General") + "</td><td>" + esc(t.message) + "</td><td>" + esc(t.status || "OPEN") + "</td><td><button class=\"btn btn-sm\" onclick=\"closeTicket('" + esc(t.id) + "')\">Resolve</button></td></tr>";
+      }).join("");
+    }
+
+    window.closeTicket = async function (id) {
+      await db.collection("supportTickets").doc(id).update({ status: "RESOLVED" });
+      toast("Resolved!");
+    };
+
+    document.getElementById("btnAddStaff").onclick = async function () {
+      const uid = document.getElementById("stUid").value.trim();
+      if (!uid) return;
+      await db.collection("admins").doc(uid).set({
+        uid: uid,
+        name: document.getElementById("stName").value.trim(),
+        role: document.getElementById("stRole").value,
+        addedAt: Date.now()
+      });
+      toast("Staff added!");
+    };
+
+    function renderStaff() {
+      document.getElementById("staffBody").innerHTML = store.staff.map(function (s) {
+        return "<tr><td><code>" + esc(s.id) + "</code></td><td>" + esc(s.name || "Admin") + "</td><td>" + esc(s.role || "SUPER_ADMIN") + "</td><td><button class=\"btn btn-danger btn-sm\" onclick=\"delDoc('admins','" + esc(s.id) + "')\">Revoke</button></td></tr>";
+      }).join("");
+    }
+
+    document.getElementById("btnSaveSettings").onclick = async function () {
+      await db.collection("appConfig").doc("general").set({
+        appName: document.getElementById("cfgAppName").value.trim(),
+        supportUrl: document.getElementById("cfgSupportUrl").value.trim(),
+        maintenanceMode: document.getElementById("cfgMaint").value === "true",
+        minAppVersion: document.getElementById("cfgMinVer").value.trim(),
+        privacyUrl: document.getElementById("cfgPrivacy").value.trim(),
+        termsUrl: document.getElementById("cfgTerms").value.trim()
+      }, { merge: true });
+      toast("Settings saved!");
+    };
+
+    document.getElementById("btnSaveWebsiteCfg").onclick = async function () {
+      function opt(id) {
+        const r = document.getElementById(id).value.trim();
+        if (r === "") return null;
+        const n = Number(r);
+        return Number.isFinite(n) ? n : null;
+      }
+      await db.collection("appConfig").doc("website").set({
+        apkDownloadUrl: document.getElementById("webApkUrl").value.trim(),
+        apkVersion: document.getElementById("webApkVersion").value.trim() || "v1.0.0",
+        homeScreenshotUrl: document.getElementById("shotHomeUrl").value.trim(),
+        walletScreenshotUrl: document.getElementById("shotWalletUrl").value.trim(),
+        addCoinsScreenshotUrl: document.getElementById("shotAddUrl").value.trim(),
+        withdrawScreenshotUrl: document.getElementById("shotWithdrawUrl").value.trim(),
+        supportScreenshotUrl: document.getElementById("shotSupportUrl").value.trim(),
+        registeredPlayersOverride: opt("statOverridePlayers"),
+        matchesCompletedOverride: opt("statOverrideMatches"),
+        newTournamentsOverride: opt("statOverrideNewTourneys"),
+        updatedAt: Date.now()
+      }, { merge: true });
       toast("Website & APK config saved!");
     };
-    function renderLogs() { document.getElementById("logsBody").innerHTML = store.logs.slice(0,80).map(l => `<tr><td>${l.timestamp?new Date(l.timestamp).toLocaleString():"-"}</td><td>${esc(l.adminEmail)}</td><td><b>${esc(l.action)}</b></td><td>${esc(l.details)}</td></tr>`).join(""); }
-    window.delDoc = async (c, id) => { if (!confirm("Delete?")) return; await db.collection(c).doc(id).delete(); toast("Deleted!"); };
 
-    auth.onAuthStateChanged(async (user) => {
-      const loginScreen = document.getElementById("loginScreen"), appLayout = document.getElementById("appLayout");
-      if (!user) { appLayout.style.display = "none"; loginScreen.style.display = "flex"; return; }
+    function renderLogs() {
+      document.getElementById("logsBody").innerHTML = store.logs.slice(0, 80).map(function (l) {
+        return "<tr><td>" + (l.timestamp ? new Date(l.timestamp).toLocaleString() : "-") + "</td><td>" + esc(l.adminEmail) + "</td><td><b>" + esc(l.action) + "</b></td><td>" + esc(l.details) + "</td></tr>";
+      }).join("");
+    }
+
+    window.delDoc = async function (c, id) {
+      if (!confirm("Delete?")) return;
+      await db.collection(c).doc(id).delete();
+      toast("Deleted!");
+    };
+
+    function bindAllCollections() {
+      function snap(c, cb) {
+        db.collection(c).onSnapshot(cb, function (err) {
+          console.warn(c, err.message);
+        });
+      }
+
+      snap("tournaments", function (s) {
+        store.tournaments = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
+          .sort(function (a, b) { return (b.matchTimestamp || 0) - (a.matchTimestamp || 0); });
+        renderMatches();
+        renderTodayJoins();
+        refreshDashboard();
+        if (inspectedUserId) renderInspectedUser();
+      });
+
+      snap("users", function (s) {
+        store.users = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        renderUsers();
+        renderReferrals();
+        renderTodayJoins();
+        refreshDashboard();
+        if (inspectedUserId) renderInspectedUser();
+      });
+
+      snap("participations", function (s) {
+        store.participations = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        renderTodayJoins();
+        refreshDashboard();
+        if (inspectedUserId) renderInspectedUser();
+      });
+
+      snap("transactions", function (s) {
+        store.transactions = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
+          .sort(function (a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+        renderTxLedger();
+        refreshDashboard();
+        if (inspectedUserId) renderInspectedUser();
+      });
+
+      snap("withdrawalRequests", function (s) {
+        store.withdrawals = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
+          .sort(function (a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+        renderWithdrawals();
+        refreshDashboard();
+        if (inspectedUserId) renderInspectedUser();
+      });
+
+      snap("depositOrders", function (s) {
+        store.deposits = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
+          .sort(function (a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+        renderDeposits();
+        refreshDashboard();
+        if (inspectedUserId) renderInspectedUser();
+      });
+
+      snap("gameModes", function (s) {
+        store.gameModes = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
+          .sort(function (a, b) { return (a.displayOrder || 0) - (b.displayOrder || 0); });
+        renderGameModes();
+        syncMatchModeDropdowns();
+        renderTodayJoins();
+      });
+
+      snap("banners", function (s) {
+        store.banners = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
+          .sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+        renderBanners();
+      });
+
+      snap("announcements", function (s) {
+        store.announcements = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        renderAnnouncements();
+      });
+
+      snap("supportTickets", function (s) {
+        store.support = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        renderSupport();
+      });
+
+      snap("admins", function (s) {
+        store.staff = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        renderStaff();
+      });
+
+      snap("auditLogs", function (s) {
+        store.logs = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
+          .sort(function (a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+        renderLogs();
+      });
+
+      db.collection("appConfig").doc("homeBanners").get().then(function (s) {
+        if (s.exists && Array.isArray(s.data().banners)) {
+          s.data().banners.forEach(function (b, i) {
+            if (i < 4 && b) fourBannersState[i] = b;
+          });
+          renderFourBannersGrid();
+        }
+      }).catch(function () {});
+
+      db.collection("appConfig").doc("general").get().then(function (s) {
+        if (s.exists) {
+          const d = s.data();
+          document.getElementById("cfgAppName").value = d.appName || "FRAG HEXA";
+          document.getElementById("cfgSupportUrl").value = d.supportUrl || "";
+          document.getElementById("cfgMaint").value = String(!!d.maintenanceMode);
+          document.getElementById("cfgMinVer").value = d.minAppVersion || "1.0.0";
+          document.getElementById("cfgPrivacy").value = d.privacyUrl || "";
+          document.getElementById("cfgTerms").value = d.termsUrl || "";
+        }
+      }).catch(function () {});
+
+      db.collection("appConfig").doc("website").get().then(function (s) {
+        if (s.exists) {
+          const w = s.data();
+          document.getElementById("webApkUrl").value = w.apkDownloadUrl || "";
+          document.getElementById("webApkVersion").value = w.apkVersion || "v1.0.0";
+          [
+            ["shotHomeUrl", "shotHomePreview", w.homeScreenshotUrl],
+            ["shotWalletUrl", "shotWalletPreview", w.walletScreenshotUrl],
+            ["shotAddUrl", "shotAddPreview", w.addCoinsScreenshotUrl],
+            ["shotWithdrawUrl", "shotWithdrawPreview", w.withdrawScreenshotUrl],
+            ["shotSupportUrl", "shotSupportPreview", w.supportScreenshotUrl]
+          ].forEach(function (arr) {
+            document.getElementById(arr[0]).value = arr[2] || "";
+            const el = document.getElementById(arr[1]);
+            if (el) {
+              el.src = arr[2] || "";
+              el.style.display = arr[2] ? "block" : "none";
+            }
+          });
+          document.getElementById("statOverridePlayers").value = w.registeredPlayersOverride != null ? w.registeredPlayersOverride : "";
+          document.getElementById("statOverrideMatches").value = w.matchesCompletedOverride != null ? w.matchesCompletedOverride : "";
+          document.getElementById("statOverrideNewTourneys").value = w.newTournamentsOverride != null ? w.newTournamentsOverride : "";
+        }
+      }).catch(function () {});
+
+      db.collection("appConfig").doc("payment").get().then(function (s) {
+        if (s.exists) {
+          const d = s.data();
+          document.getElementById("payGatewayUrl").value = d.spacepayCreateOrderUrl || "";
+          document.getElementById("payMinDep").value = d.minDeposit != null ? d.minDeposit : 10;
+          document.getElementById("payMinWith").value = d.minWithdraw != null ? d.minWithdraw : 50;
+        }
+      }).catch(function () {});
+
+      db.collection("appConfig").doc("bonusSettings").get().then(function (s) {
+        if (s.exists) {
+          const d = s.data();
+          document.getElementById("bnsEnabled").value = String(d.firstDepositEnabled !== false);
+          document.getElementById("bnsPercent").value = d.firstDepositPercent != null ? d.firstDepositPercent : 25;
+        }
+      }).catch(function () {});
+
+      db.collection("appConfig").doc("referralSettings").get().then(function (s) {
+        if (s.exists) {
+          const d = s.data();
+          document.getElementById("refEnabled").value = String(d.enabled !== false);
+          const rate = d.rewardAmount != null ? d.rewardAmount : 5;
+          document.getElementById("refReward").value = rate;
+          document.getElementById("refNewUserBonus").value = d.newUserBonus != null ? d.newUserBonus : 0;
+          document.getElementById("refMaxPerUser").value = d.maxReferralsPerUser != null ? d.maxReferralsPerUser : 0;
+          document.getElementById("refRule").value = d.eligibility || "";
+          document.getElementById("refShareMsg").value = d.shareMessage || "";
+          document.getElementById("refKpiRate").textContent = rate + " Coins";
+        }
+      }).catch(function () {});
+    }
+
+    // AUTH & LOGIN (SINGLE CLEAN HANDLER)
+    auth.onAuthStateChanged(async function (user) {
+      const loginScreen = document.getElementById("loginScreen");
+      const appLayout = document.getElementById("appLayout");
+      if (!user) {
+        appLayout.style.display = "none";
+        loginScreen.style.display = "flex";
+        return;
+      }
       try {
         const snap = await db.collection("admins").doc(user.uid).get();
-        if (!snap.exists) { errEl.textContent = "Access Denied: UID (" + user.uid + ") is not in 'admins'."; await auth.signOut(); return; }
+        if (!snap.exists) {
+          errEl.textContent = "Access Denied: UID (" + user.uid + ") is not in 'admins'.";
+          await auth.signOut();
+          return;
+        }
         const role = snap.data().role || "SUPER_ADMIN";
-        currentAdmin = { uid: user.uid, email: user.email, role };
+        currentAdmin = { uid: user.uid, email: user.email, role: role };
         applyRolePermissions(role);
-        loginScreen.style.display = "none"; appLayout.style.display = "flex";
+        loginScreen.style.display = "none";
+        appLayout.style.display = "flex";
         document.getElementById("adminEmailLabel").textContent = user.email;
         document.getElementById("adminBadge").textContent = role;
         if (!listenersStarted) {
           listenersStarted = true;
-          logAudit("ADMIN_LOGIN", `Signed in as ${user.email}`);
-          renderFourBannersGrid(); renderGameModes(); syncMatchModeDropdowns(); bindAllCollections();
+          logAudit("ADMIN_LOGIN", "Signed in as " + user.email);
+          renderFourBannersGrid();
+          renderGameModes();
+          syncMatchModeDropdowns();
+          bindAllCollections();
         }
-      } catch (e) { errEl.textContent = "Error: " + e.message; }
+      } catch (e) {
+        errEl.textContent = "Error: " + e.message;
+      }
     });
 
     async function doLogin() {
       const btn = document.getElementById("btnLogin");
-      const email = document.getElementById("loginEmail").value.trim(), pass = document.getElementById("loginPass").value;
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass = document.getElementById("loginPass").value;
       errEl.textContent = "";
-      if (!email || !pass) { errEl.textContent = "Enter email & password."; return; }
-      btn.disabled = true; btn.textContent = "Signing in...";
-      try { await auth.signInWithEmailAndPassword(email, pass); } catch (e) { errEl.textContent = e.message; }
-      finally { btn.disabled = false; btn.textContent = "Sign In"; }
+      if (!email || !pass) {
+        errEl.textContent = "Enter email & password.";
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+      } catch (e) {
+        errEl.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sign In";
+      }
     }
+
     document.getElementById("btnLogin").onclick = doLogin;
-    document.getElementById("loginPass").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
-    document.getElementById("btnLogout").onclick = () => auth.signOut();
-  }
+    document.getElementById("loginPass").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") doLogin();
+    });
+    document.getElementById("btnLogout").onclick = function () {
+      auth.signOut();
+    };
+  })();
 </script>
 </body>
 </html>
