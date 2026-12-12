@@ -2237,7 +2237,7 @@
         "<td><b>" + (m.joinedSlots || 0) + "/" + m.totalSlots + "</b></td>" +
         "<td>" + (m.roomId ? ("ID: <b class=\"c-accent\">" + esc(m.roomId) + "</b><br>Pass: <b>" + esc(m.roomPassword) + "</b>") : "Pending") + "</td>" +
         "<td><span class=\"badge b-" + esc(m.status) + "\">" + esc(m.status) + "</span></td>" +
-        "<td><div style=\"display:flex;gap:5px;flex-wrap:wrap;\"><button class=\"btn btn-sm\" onclick=\"openRoomModal('" + esc(m.id) + "')\">Room</button><button class=\"btn btn-dark btn-sm\" onclick=\"duplicateMatch('" + esc(m.id) + "')\">Copy</button><button class=\"btn btn-danger btn-sm\" onclick=\"delDoc('tournaments','" + esc(m.id) + "')\">Del</button></div></td>" +
+        "<td><div style=\"display:flex;gap:5px;flex-wrap:wrap;\"><button class=\"btn btn-sm\" onclick=\"openRoomModal('" + esc(m.id) + "')\">Room</button><button class=\"btn btn-gold btn-sm\" onclick=\"editMatch('" + esc(m.id) + "')\">Edit</button><button class=\"btn btn-dark btn-sm\" onclick=\"duplicateMatch('" + esc(m.id) + "')\">Copy</button><button class=\"btn btn-danger btn-sm\" onclick=\"delDoc('tournaments','" + esc(m.id) + "')\">Del</button></div></td>" +
         "</tr>";
         }).join("") || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No matches</td></tr>';
 
@@ -2258,6 +2258,7 @@
         const dt = document.getElementById("fMatchTime").value;
         const ts = dt ? new Date(dt).getTime() : Date.now() + 3600000;
         const eid = document.getElementById("editingMatchId").value;
+        const existingMatch = eid ? store.tournaments.find(function (x) { return x.id === eid; }) : null;
         const ref = eid ? db.collection("tournaments").doc(eid) : db.collection("tournaments").doc();
 
         await ref.set({
@@ -2272,7 +2273,7 @@
         perKillReward: Number(document.getElementById("fPerKill").value) || 0,
         rankPrizesNote: document.getElementById("fRankPrizes").value.trim(),
         totalSlots: Number(document.getElementById("fTotalSlots").value) || 48,
-        joinedSlots: 0,
+        joinedSlots: existingMatch ? (existingMatch.joinedSlots || 0) : 0,
         matchTimestamp: ts,
         roomReleaseTime: ts - 900000,
         roomId: document.getElementById("fRoomId").value.trim(),
@@ -2284,29 +2285,90 @@
         allowJoining: statusOverride === "UPCOMING" && document.getElementById("fAllowJoin").value === "true"
         }, { merge: true });
 
-        await logAudit("MATCH_SAVED", statusOverride + ": " + title);
-        document.getElementById("editingMatchId").value = "";
-        document.getElementById("fMatchTitle").value = "";
-        toast("Match " + statusOverride + "!");
+        await logAudit(eid ? "MATCH_UPDATED" : "MATCH_SAVED", statusOverride + ": " + title);
+        document.getElementById("btnResetMatchForm").click();
+        toast(eid ? "Match updated!" : ("Match " + statusOverride + "!"));
         document.querySelector('[data-msub="m-list"]').click();
         }
 
         document.getElementById("btnPublishMatch").onclick = function () { saveMatch("UPCOMING"); };
         document.getElementById("btnSaveDraftMatch").onclick = function () { saveMatch("DRAFT"); };
         document.getElementById("btnResetMatchForm").onclick = function () {
+        document.getElementById("matchFormHeading").textContent = "Create New Tournament";
+        document.getElementById("btnPublishMatch").textContent = "Publish Match";
         document.getElementById("editingMatchId").value = "";
         document.getElementById("fMatchTitle").value = "";
+        document.getElementById("fRankPrizes").value = "";
+        document.getElementById("fRoomId").value = "";
+        document.getElementById("fRoomPass").value = "";
+        document.getElementById("fBannerUrl").value = "";
+        document.getElementById("fStreamUrl").value = "";
+        const prev = document.getElementById("fBannerPreview");
+        if (prev) {
+        prev.src = "";
+        prev.style.display = "none";
+        }
+        };
+
+        function toLocalDatetimeValue(ts) {
+        if (!ts) return "";
+        const d = new Date(ts);
+        const pad = function (n) { return String(n).padStart(2, "0"); };
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+        }
+
+        window.editMatch = function (id) {
+        const m = store.tournaments.find(function (x) { return x.id === id; });
+        if (!m) return;
+        document.querySelector('[data-msub="m-create"]').click();
+        document.getElementById("matchFormHeading").textContent = "Edit Tournament: " + (m.title || "");
+        document.getElementById("editingMatchId").value = m.id;
+        document.getElementById("fMatchTitle").value = m.title || "";
+        document.getElementById("fMatchMode").value = (m.modeId || "") + "|" + (m.modeName || "");
+        document.getElementById("fMatchType").value = m.matchType || "SOLO";
+        document.getElementById("fMatchMap").value = m.mapName || "Bermuda";
+        document.getElementById("fEntryFee").value = m.entryFee != null ? m.entryFee : 0;
+        document.getElementById("fPrizePool").value = m.prizePool != null ? m.prizePool : 0;
+        document.getElementById("fPerKill").value = m.perKillReward != null ? m.perKillReward : 0;
+        document.getElementById("fRankPrizes").value = m.rankPrizesNote || "";
+        document.getElementById("fTotalSlots").value = m.totalSlots || 48;
+        document.getElementById("fMatchTime").value = toLocalDatetimeValue(m.matchTimestamp);
+        document.getElementById("fRoomId").value = m.roomId || "";
+        document.getElementById("fRoomPass").value = m.roomPassword || "";
+        document.getElementById("fBannerUrl").value = m.bannerUrl || "";
+        const prev = document.getElementById("fBannerPreview");
+        if (prev) {
+        prev.src = m.bannerUrl || "";
+        prev.style.display = m.bannerUrl ? "block" : "none";
+        }
+        document.getElementById("fStreamUrl").value = m.streamUrl || "";
+        document.getElementById("fAllowJoin").value = String(m.allowJoining !== false);
+        document.getElementById("fMatchRules").value = m.rules || "";
+        document.getElementById("btnPublishMatch").textContent = "Update Match";
+        toast("Editing match — changes karke Update Match dabao.");
         };
 
         window.duplicateMatch = function (id) {
         const m = store.tournaments.find(function (x) { return x.id === id; });
         if (!m) return;
         document.querySelector('[data-msub="m-create"]').click();
+        document.getElementById("matchFormHeading").textContent = "Create New Tournament";
+        document.getElementById("btnPublishMatch").textContent = "Publish Match";
+        document.getElementById("editingMatchId").value = "";
         document.getElementById("fMatchTitle").value = m.title + " (Copy)";
+        document.getElementById("fMatchMode").value = (m.modeId || "") + "|" + (m.modeName || "");
+        document.getElementById("fMatchType").value = m.matchType || "SOLO";
+        document.getElementById("fMatchMap").value = m.mapName || "Bermuda";
         document.getElementById("fEntryFee").value = m.entryFee || 0;
         document.getElementById("fPrizePool").value = m.prizePool || 0;
         document.getElementById("fPerKill").value = m.perKillReward || 0;
         document.getElementById("fTotalSlots").value = m.totalSlots || 48;
+        document.getElementById("fBannerUrl").value = m.bannerUrl || "";
+        const prev = document.getElementById("fBannerPreview");
+        if (prev) {
+        prev.src = m.bannerUrl || "";
+        prev.style.display = m.bannerUrl ? "block" : "none";
+        }
         toast("Match copied! Set Date/Time & Publish.");
         };
 
