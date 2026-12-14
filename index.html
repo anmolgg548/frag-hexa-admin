@@ -1471,9 +1471,10 @@
 
         let currentAdmin = null;
         let listenersStarted = false;
+        let pendingWUnsub = null;
         let store = {
         tournaments: [], users: [], participations: [], transactions: [],
-        withdrawals: [], deposits: [], gameModes: [], banners: [],
+        withdrawals: [], deposits: [], gameModes: [], banners: [], notifications: [],
         announcements: [], support: [], staff: [], logs: [],
         referrals: [], todayJoinsExport: [], userHistoryExport: []
         };
@@ -1658,6 +1659,7 @@
         batch.set(db.collection("appConfig").doc("homeBanners"), { banners: updated, updatedAt: Date.now() }, { merge: true });
         await batch.commit();
         fourBannersState = updated;
+        await reloadOne("banners");
         toast("4 Home Banners saved!");
         };
 
@@ -2286,6 +2288,7 @@
         }, { merge: true });
 
         await logAudit(eid ? "MATCH_UPDATED" : "MATCH_SAVED", statusOverride + ": " + title);
+        await reloadOne("tournaments");
         document.getElementById("btnResetMatchForm").click();
         toast(eid ? "Match updated!" : ("Match " + statusOverride + "!"));
         document.querySelector('[data-msub="m-list"]').click();
@@ -2412,6 +2415,7 @@
         }
         await batch.commit();
         await logAudit("BULK_MATCHES_CREATED", count + " matches (" + prefix + ")" + (bulkBannerUrl ? " with banner" : ""));
+        await reloadOne("tournaments");
         toast(count + " matches published!");
         document.querySelector('[data-msub="m-list"]').click();
         };
@@ -2448,6 +2452,7 @@
         allowJoining: document.getElementById("rmAllowJoin").value === "true"
         });
         document.getElementById("roomModal").classList.add("hidden");
+        await reloadOne("tournaments");
         toast("Room updated!");
         };
 
@@ -2513,6 +2518,7 @@
         });
         batch.update(db.collection("tournaments").doc(settlementMatch.id), { status: "COMPLETED", allowJoining: false });
         await batch.commit();
+        await Promise.all([reloadOne("tournaments"), reloadOne("participations"), reloadOne("users"), reloadOne("transactions")]);
         toast("Winnings credited!");
         };
 
@@ -2532,6 +2538,7 @@
         comingSoon: st === "coming_soon",
         status: st === "true" ? "ACTIVE" : (st === "coming_soon" ? "COMING_SOON" : "INACTIVE")
         }, { merge: true });
+        await reloadOne("gameModes");
         toast("Game mode saved!");
         };
 
@@ -2574,6 +2581,7 @@
         order: Number(document.getElementById("bnOrder").value) || 5,
         isActive: document.getElementById("bnActive").value === "true"
         });
+        await reloadOne("banners");
         toast("Banner published!");
         };
 
@@ -2624,11 +2632,13 @@
 
         window.resetDevice = async function (uid) {
         await db.collection("users").doc(uid).update({ boundDeviceId: "", deviceModel: "", isDeviceVerified: false });
+        await reloadOne("users");
         toast("Device reset!");
         };
 
         window.toggleBlock = async function (uid, b) {
         await db.collection("users").doc(uid).update({ isBlocked: !b });
+        await reloadOne("users");
         toast(!b ? "Blocked" : "Unblocked");
         };
 
@@ -2656,6 +2666,7 @@
         timestamp: Date.now()
         });
         await batch.commit();
+        await Promise.all([reloadOne("users"), reloadOne("transactions")]);
         toast("Wallet updated!");
         };
 
@@ -2702,6 +2713,7 @@
         batch.update(db.collection("users").doc(uid), { winCoins: FieldValue.increment(Number(amt) || 0) });
         }
         await batch.commit();
+        await Promise.all([reloadOne("withdrawalRequests"), reloadOne("transactions"), reloadOne("users")]);
         toast("Withdrawal " + st);
         };
 
@@ -2798,6 +2810,7 @@
         });
 
         await logAudit("NOTIFICATION_SENT", title + (imageUrl ? " (With Image)" : ""));
+        await Promise.all([reloadOne("notifications"), reloadOne("auditLogs")]);
 
         const PUSH_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzvnDT4f8DXzPYg_IAWBrXylt-4Oi6aZp8DzZX_43Pc9oGN35PYGKOLNWV2208gRULP/exec";
         let targetToken = "";
@@ -2870,6 +2883,7 @@
         isActive: document.getElementById("annActive").value === "true",
         createdAt: Date.now()
         });
+        await reloadOne("announcements");
         toast("Published!");
         };
 
@@ -2887,6 +2901,7 @@
 
         window.closeTicket = async function (id) {
         await db.collection("supportTickets").doc(id).update({ status: "RESOLVED" });
+        await reloadOne("supportTickets");
         toast("Resolved!");
         };
 
@@ -2899,6 +2914,7 @@
         role: document.getElementById("stRole").value,
         addedAt: Date.now()
         });
+        await reloadOne("admins");
         toast("Staff added!");
         };
 
@@ -2952,105 +2968,117 @@
         window.delDoc = async function (c, id) {
         if (!confirm("Delete?")) return;
         await db.collection(c).doc(id).delete();
+        await reloadOne(c);
         toast("Deleted!");
         };
 
-        function bindAllCollections() {
-        function snap(c, cb) {
-        db.collection(c).onSnapshot(cb, function (err) {
-        console.warn(c, err.message);
-        });
-        }
-
-        snap("tournaments", function (s) {
-        store.tournaments = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
-        .sort(function (a, b) { return (b.matchTimestamp || 0) - (a.matchTimestamp || 0); });
+        // =========================================================
+        // QUOTA-SAFE ONE-TIME FETCHES WITH LIMITS (NO 13 LISTENERS)
+        // =========================================================
+        async function reloadOne(c) {
+        try {
+        if (c === "tournaments") {
+        const s = await db.collection("tournaments").orderBy("matchTimestamp", "desc").limit(150).get();
+        store.tournaments = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderMatches();
         renderTodayJoins();
-        refreshDashboard();
-        if (inspectedUserId) renderInspectedUser();
-        });
-
-        snap("users", function (s) {
+        } else if (c === "users") {
+        const s = await db.collection("users").limit(500).get();
         store.users = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderUsers();
         renderReferrals();
         renderTodayJoins();
-        refreshDashboard();
-        if (inspectedUserId) renderInspectedUser();
-        });
-
-        snap("participations", function (s) {
+        } else if (c === "participations") {
+        const s = await db.collection("participations").limit(300).get();
         store.participations = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderTodayJoins();
-        refreshDashboard();
-        if (inspectedUserId) renderInspectedUser();
-        });
-
-        snap("transactions", function (s) {
-        store.transactions = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
-        .sort(function (a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+        } else if (c === "transactions") {
+        const s = await db.collection("transactions").orderBy("timestamp", "desc").limit(150).get();
+        store.transactions = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderTxLedger();
-        refreshDashboard();
-        if (inspectedUserId) renderInspectedUser();
-        });
-
-        snap("withdrawalRequests", function (s) {
-        store.withdrawals = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
-        .sort(function (a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+        } else if (c === "withdrawalRequests") {
+        const s = await db.collection("withdrawalRequests").orderBy("timestamp", "desc").limit(150).get();
+        store.withdrawals = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderWithdrawals();
-        refreshDashboard();
-        if (inspectedUserId) renderInspectedUser();
-        });
-
-        snap("depositOrders", function (s) {
-        store.deposits = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
-        .sort(function (a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+        } else if (c === "depositOrders") {
+        const s = await db.collection("depositOrders").orderBy("timestamp", "desc").limit(150).get();
+        store.deposits = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderDeposits();
-        refreshDashboard();
-        if (inspectedUserId) renderInspectedUser();
-        });
-
-        snap("gameModes", function (s) {
-        store.gameModes = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
-        .sort(function (a, b) { return (a.displayOrder || 0) - (b.displayOrder || 0); });
+        } else if (c === "gameModes") {
+        const s = await db.collection("gameModes").orderBy("displayOrder", "asc").limit(50).get();
+        store.gameModes = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderGameModes();
         syncMatchModeDropdowns();
         renderTodayJoins();
-        });
-
-        snap("banners", function (s) {
+        } else if (c === "banners") {
+        const s = await db.collection("banners").limit(30).get();
         store.banners = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
         .sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
         renderBanners();
-        });
-
-        snap("notifications", function (s) {
-        store.notifications = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
-        .sort(function (a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+        } else if (c === "notifications") {
+        const s = await db.collection("notifications").orderBy("timestamp", "desc").limit(50).get();
+        store.notifications = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderNotifications();
-        });
-
-        snap("announcements", function (s) {
+        } else if (c === "announcements") {
+        const s = await db.collection("announcements").limit(30).get();
         store.announcements = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderAnnouncements();
-        });
-
-        snap("supportTickets", function (s) {
+        } else if (c === "supportTickets") {
+        const s = await db.collection("supportTickets").limit(80).get();
         store.support = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderSupport();
-        });
-
-        snap("admins", function (s) {
+        } else if (c === "admins") {
+        const s = await db.collection("admins").limit(30).get();
         store.staff = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderStaff();
-        });
-
-        snap("auditLogs", function (s) {
-        store.logs = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
-        .sort(function (a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+        } else if (c === "auditLogs") {
+        const s = await db.collection("auditLogs").orderBy("timestamp", "desc").limit(80).get();
+        store.logs = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderLogs();
-        });
+        }
+        refreshDashboard();
+        if (inspectedUserId) renderInspectedUser();
+        } catch (err) {
+        console.warn("reloadOne", c, err.message);
+        }
+        }
+
+        async function loadAllOnce() {
+        await Promise.all([
+        reloadOne("tournaments"),
+        reloadOne("users"),
+        reloadOne("participations"),
+        reloadOne("transactions"),
+        reloadOne("withdrawalRequests"),
+        reloadOne("depositOrders"),
+        reloadOne("gameModes"),
+        reloadOne("banners"),
+        reloadOne("notifications"),
+        reloadOne("announcements"),
+        reloadOne("supportTickets"),
+        reloadOne("admins"),
+        reloadOne("auditLogs")
+        ]);
+        }
+
+        window.refreshAdminData = async function () {
+        toast("Refreshing data...");
+        await loadAllOnce();
+        toast("All data refreshed!");
+        };
+
+        function bindAllCollections() {
+        loadAllOnce();
+
+        // Keep ONLY 1 lightweight listener for Pending Withdrawals badge
+        if (pendingWUnsub) pendingWUnsub();
+        pendingWUnsub = db.collection("withdrawalRequests")
+        .where("status", "==", "PENDING")
+        .limit(50)
+        .onSnapshot(function (s) {
+        document.getElementById("navPendingW").textContent = s.size;
+        document.getElementById("dPendingWithdrawals").textContent = s.size;
+        }, function () {});
 
         db.collection("appConfig").doc("homeBanners").get().then(function (s) {
         if (s.exists && Array.isArray(s.data().banners)) {
@@ -3130,11 +3158,12 @@
         }).catch(function () {});
         }
 
-        // AUTH & LOGIN (SINGLE CLEAN HANDLER)
+        // AUTH & LOGIN
         auth.onAuthStateChanged(async function (user) {
         const loginScreen = document.getElementById("loginScreen");
         const appLayout = document.getElementById("appLayout");
         if (!user) {
+        if (pendingWUnsub) { pendingWUnsub(); pendingWUnsub = null; }
         appLayout.style.display = "none";
         loginScreen.style.display = "flex";
         return;
@@ -3192,6 +3221,8 @@
         if (e.key === "Enter") doLogin();
         });
         document.getElementById("btnLogout").onclick = function () {
+        listenersStarted = false;
+        if (pendingWUnsub) { pendingWUnsub(); pendingWUnsub = null; }
         auth.signOut();
         };
         })();
