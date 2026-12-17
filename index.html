@@ -663,6 +663,48 @@
             padding: 22px;
         }
 
+        .mode-chk-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 8px;
+            background: #040609;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            margin-top: 6px;
+        }
+
+        .mode-chk-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.5px;
+            color: var(--text);
+            cursor: pointer;
+            margin: 0;
+            padding: 6px 8px;
+            border-radius: 7px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+        }
+
+            .mode-chk-item input {
+                width: auto;
+                margin: 0;
+                accent-color: var(--accent);
+            }
+
+        .pager-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
         .hidden {
             display: none !important;
         }
@@ -1013,7 +1055,7 @@
                         <div class="grid-3">
                             <div><label>Base Title Prefix</label><input id="bPrefix" value="Bermuda Per Kill" /></div>
                             <div><label>Game Mode</label><select id="bMode"></select></div>
-                            <div><label>Number of Matches (1–20)</label><input id="bCount" type="number" value="5" min="1" max="20" /></div>
+                            <div><label>Number of Matches (1–20)</label><input id="bCount" type="number" value="5" min="1" max="200" /></div>
                             <div><label>First Match Start Time</label><input id="bStartTime" type="datetime-local" /></div>
                             <div><label>Interval (Minutes)</label><input id="bInterval" type="number" value="30" min="5" /></div>
                             <div><label>Entry Fee</label><input id="bEntry" type="number" value="10" min="0" /></div>
@@ -1393,15 +1435,49 @@
                 <!-- 16. STAFF -->
                 <section id="sec-staff" class="page-sec hidden">
                     <div class="card">
-                        <h3>Add Staff / Host Account</h3>
+                        <h3 id="staffFormHeading">Add Staff / Mode Host Account</h3>
+                        <p style="color:var(--muted);font-size:12px;margin-top:-8px;">Kisi bhi Host ya Manager ko <b>1. Dashboard</b> nahi dikhega. <b>Mode Host</b> ko sirf uske assigned Game Mode(s) ke matches aur joins dikhenge.</p>
                         <div class="grid-3">
-                            <div><label>Firebase Auth UID</label><input id="stUid" /></div>
-                            <div><label>Staff Name / Email</label><input id="stName" /></div>
-                            <div><label>Role</label><select id="stRole"><option value="SUPER_ADMIN">Super Admin</option><option value="MATCH_MANAGER">Match Manager</option><option value="RESULT_MANAGER">Result Manager</option><option value="PAYMENT_MANAGER">Payment Manager</option><option value="SUPPORT_AGENT">Customer Support</option><option value="NOTIF_MANAGER">Notification Manager</option></select></div>
+                            <div><label>Firebase Auth UID</label><input id="stUid" placeholder="Paste Firebase User UID" /></div>
+                            <div><label>Staff Name / Email</label><input id="stName" placeholder="e.g. Rahul (CS Host)" /></div>
+                            <div>
+                                <label>Role</label>
+                                <select id="stRole">
+                                    <option value="MODE_HOST">Mode Host (Separate Game Mode)</option>
+                                    <option value="SUPER_ADMIN">Super Admin (Full + Dashboard)</option>
+                                    <option value="ADMIN">Admin (Full + Dashboard)</option>
+                                    <option value="MATCH_MANAGER">Match Manager (No Dashboard)</option>
+                                    <option value="RESULT_MANAGER">Result Manager (No Dashboard)</option>
+                                    <option value="PAYMENT_MANAGER">Payment Manager (No Dashboard)</option>
+                                    <option value="SUPPORT_AGENT">Customer Support (No Dashboard)</option>
+                                    <option value="NOTIF_MANAGER">Notification Manager (No Dashboard)</option>
+                                </select>
+                            </div>
                         </div>
-                        <button class="btn" id="btnAddStaff" style="margin-top:14px;">Add Staff</button>
+                        <div id="stModesWrap" style="margin-top:12px;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+                                <label style="margin:0;">Assign Game Modes (<span id="stModesHint">Mode Host ke liye kam se kam 1 mode select karein</span>)</label>
+                                <div style="display:flex;gap:6px;">
+                                    <button type="button" class="btn btn-dark btn-sm" id="btnStModesAll">Select All</button>
+                                    <button type="button" class="btn btn-dark btn-sm" id="btnStModesNone">Clear</button>
+                                </div>
+                            </div>
+                            <div id="stModesGrid" class="mode-chk-grid"></div>
+                        </div>
+                        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+                            <button class="btn" id="btnAddStaff">Add / Save Staff</button>
+                            <button class="btn btn-dark" type="button" id="btnResetStaff">Clear Form</button>
+                        </div>
                     </div>
-                    <div class="card"><div class="table-wrap"><table><thead><tr><th>UID</th><th>Name</th><th>Role</th><th>Action</th></tr></thead><tbody id="staffBody"></tbody></table></div></div>
+                    <div class="card">
+                        <h3>Active Staff & Mode Hosts</h3>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>UID</th><th>Name</th><th>Role</th><th>Assigned Modes</th><th>Action</th></tr></thead>
+                                <tbody id="staffBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- 17. REPORTS -->
@@ -1539,6 +1615,50 @@
         };
         let lastSyncedPublicStatsKey = "";
 
+        let exactCounts = {
+        users: null,
+        blockedUsers: null,
+        todayUsers: null,
+        todayJoins: null,
+        txnsSuccess: null
+        };
+        let cursors = {
+        users: null,
+        tournaments: null,
+        participations: null,
+        transactions: null,
+        withdrawalRequests: null,
+        depositOrders: null,
+        supportTickets: null,
+        admins: null
+        };
+        let hasMore = {
+        users: false,
+        tournaments: false,
+        participations: false,
+        transactions: false,
+        withdrawalRequests: false,
+        depositOrders: false,
+        supportTickets: false,
+        admins: false
+        };
+        let isLoadingCol = {};
+        const PAGE_SIZES = {
+        users: 200,
+        tournaments: 100,
+        participations: 200,
+        transactions: 150,
+        withdrawalRequests: 100,
+        depositOrders: 100,
+        supportTickets: 100,
+        admins: 100
+        };
+        let usersRenderLimit = 100;
+        let refsRenderLimit = 100;
+        let txRenderLimit = 150;
+        let editingStaffUid = "";
+        let userProfileCache = {};
+
         let store = {
         tournaments: [], users: [], participations: [], transactions: [],
         withdrawals: [], deposits: [], gameModes: [], banners: [], notifications: [],
@@ -1563,12 +1683,72 @@
         const ROLE_SECTIONS = {
         SUPER_ADMIN: null,
         ADMIN: null,
-        MATCH_MANAGER: ["sec-dashboard", "sec-matches", "sec-today-joins", "sec-gamemodes"],
-        RESULT_MANAGER: ["sec-dashboard", "sec-matches", "sec-today-joins"],
-        PAYMENT_MANAGER: ["sec-dashboard", "sec-find-user", "sec-wallet", "sec-deposits", "sec-withdrawals", "sec-reports"],
-        SUPPORT_AGENT: ["sec-dashboard", "sec-find-user", "sec-users", "sec-support"],
-        NOTIF_MANAGER: ["sec-dashboard", "sec-banners", "sec-notifications", "sec-announcements"]
+        MODE_HOST: ["sec-matches", "sec-today-joins"],
+        MATCH_MANAGER: ["sec-matches", "sec-today-joins", "sec-gamemodes"],
+        RESULT_MANAGER: ["sec-matches", "sec-today-joins"],
+        PAYMENT_MANAGER: ["sec-find-user", "sec-wallet", "sec-deposits", "sec-withdrawals", "sec-reports"],
+        SUPPORT_AGENT: ["sec-find-user", "sec-users", "sec-support"],
+        NOTIF_MANAGER: ["sec-banners", "sec-notifications", "sec-announcements"]
         };
+
+        function isFullAdmin() {
+        return !!currentAdmin && (currentAdmin.role === "SUPER_ADMIN" || currentAdmin.role === "ADMIN");
+        }
+
+        function getAllowedModeIds() {
+        if (!currentAdmin || isFullAdmin()) return null;
+        const arr = Array.isArray(currentAdmin.assignedModes)
+        ? currentAdmin.assignedModes.filter(Boolean)
+        : [];
+        if (currentAdmin.role === "MODE_HOST") return arr;
+        return arr.length ? arr : null;
+        }
+
+        function isModeAllowed(modeId) {
+        const allowed = getAllowedModeIds();
+        if (allowed === null) return true;
+        return allowed.indexOf(String(modeId || "")) !== -1;
+        }
+
+        function isSectionAllowed(secId) {
+        if (!currentAdmin) return false;
+        const allowed = ROLE_SECTIONS[currentAdmin.role];
+        if (allowed === null) return true;
+        if (!Array.isArray(allowed)) return false;
+        return allowed.indexOf(secId) !== -1;
+        }
+
+        function mergeById(existing, incoming) {
+        const map = new Map();
+        existing.forEach(function (item) { map.set(item.id, item); });
+        incoming.forEach(function (item) { map.set(item.id, item); });
+        return Array.from(map.values());
+        }
+
+        function renderPagerBar(bodyId, infoText, opts) {
+        const tb = document.getElementById(bodyId);
+        if (!tb) return;
+        const wrap = tb.closest(".table-wrap");
+        if (!wrap) return;
+        const pid = bodyId + "_pager";
+        let bar = document.getElementById(pid);
+        if (!bar) {
+        bar = document.createElement("div");
+        bar.id = pid;
+        bar.className = "pager-bar";
+        wrap.insertAdjacentElement("afterend", bar);
+        }
+        const btns = [];
+        if (opts && opts.showMoreKey) {
+        btns.push('<button type="button" class="btn btn-dark btn-sm" data-act="showmore" data-id="' + esc(opts.showMoreKey) + '">Show More Rows</button>');
+        }
+        if (opts && opts.col && hasMore[opts.col]) {
+        const busy = !!isLoadingCol[opts.col];
+        btns.push('<button type="button" class="btn btn-dark btn-sm" ' + (busy ? "disabled " : "") + 'data-act="loadmore" data-id="' + esc(opts.col) + '">' + (busy ? "Loading..." : "Load Next " + (PAGE_SIZES[opts.col] || 100)) + '</button>');
+        btns.push('<button type="button" class="btn btn-sm" ' + (busy ? "disabled " : "") + 'data-act="loadall" data-id="' + esc(opts.col) + '">Load All</button>');
+        }
+        bar.innerHTML = '<span>' + esc(infoText || "") + '</span><div style="display:flex;gap:6px;flex-wrap:wrap;">' + btns.join("") + '</div>';
+        }
 
         function toast(msg, err) {
         const el = document.getElementById("toast");
@@ -1593,13 +1773,13 @@
         }
 
         function esc(s) {
-            const amp = String.fromCharCode(38);
-            return String(s == null ? "" : s)
-                .replace(/&/g, amp + "amp;")
-                .replace(/</g, amp + "lt;")
-                .replace(/>/g, amp + "gt;")
-                .replace(/\u0022/g, amp + "quot;")
-                .replace(/\u0027/g, amp + "#39;");
+        const amp = String.fromCharCode(38);
+        return String(s == null ? "" : s)
+        .replace(/&/g, amp + "amp;")
+        .replace(/</g, amp + "lt;")
+        .replace(/>/g, amp + "gt;")
+        .replace(/\u0022/g, amp + "quot;")
+        .replace(/\u0027/g, amp + "#39;");
         }
 
         window.copyText = async function (txt, label) {
@@ -1617,8 +1797,12 @@
         };
 
         window.switchSection = function (secId) {
+        if (currentAdmin && !isSectionAllowed(secId)) {
+        toast("Aapke role ko is section ka access nahi hai.", true);
+        return;
+        }
         const btn = document.querySelector('.nav-item[data-sec="' + secId + '"]');
-        if (btn) btn.click();
+        if (btn && !btn.classList.contains("hidden")) btn.click();
         };
 
         async function uploadToCloudinary(file) {
@@ -1739,9 +1923,30 @@
         function applyRolePermissions(role) {
         const allowed = ROLE_SECTIONS[role];
         document.querySelectorAll(".nav-item").forEach(function (b) {
-        const hide = allowed && allowed.indexOf(b.dataset.sec) === -1;
+        const hide = allowed !== null && (!Array.isArray(allowed) || allowed.indexOf(b.dataset.sec) === -1);
         b.classList.toggle("hidden", !!hide);
         });
+        document.querySelectorAll(".nav-group-label").forEach(function (lbl) {
+        let el = lbl.nextElementSibling;
+        let hasVisible = false;
+        while (el && !el.classList.contains("nav-group-label")) {
+        if (el.classList.contains("nav-item") && !el.classList.contains("hidden")) {
+        hasVisible = true;
+        break;
+        }
+        el = el.nextElementSibling;
+        }
+        lbl.classList.toggle("hidden", !hasVisible);
+        });
+        const hdrFind = document.querySelector('header button[onclick*="sec-find-user"]');
+        const hdrJoins = document.querySelector('header button[onclick*="sec-today-joins"]');
+        if (hdrFind) hdrFind.classList.toggle("hidden", !isSectionAllowed("sec-find-user"));
+        if (hdrJoins) hdrJoins.classList.toggle("hidden", !isSectionAllowed("sec-today-joins"));
+        const badgeEl = document.getElementById("adminBadge");
+        if (badgeEl) {
+        const mList = getAllowedModeIds();
+        badgeEl.textContent = mList ? (role + " (" + mList.length + " mode)") : role;
+        }
         }
 
         document.getElementById("reportsCardsGrid").innerHTML = [
@@ -1920,6 +2125,7 @@
         }
 
         async function autoCleanupTournaments(list) {
+        if (!isFullAdmin()) return list;
         const now = Date.now();
         const toDel = list.filter(function (m) {
         const st = (m.status || "UPCOMING").toUpperCase();
@@ -1941,6 +2147,7 @@
 
         window.cancelMatchDirect = async function (id) {
         const m = store.tournaments.find(function (x) { return x.id === id; });
+        if (!m || !isModeAllowed(m.modeId)) return toast("Is mode ka access nahi hai.", true);
         if (!confirm("Match '" + ((m && m.title) || id) + "' cancel karein? Entry fee refund hokar match aur joins permanently delete ho jayenge.")) return;
         const refunded = await deleteMatchCascade(id, true, "CANCELLED");
         await logAudit("MATCH_CANCELLED_DELETED", ((m && m.title) || id) + " (Refunded: " + refunded + ")");
@@ -1950,6 +2157,7 @@
         document.getElementById("btnPurgeMatches").onclick = async function () {
         const now = Date.now();
         const targets = store.tournaments.filter(function (m) {
+        if (!isModeAllowed(m.modeId)) return false;
         const st = (m.status || "").toUpperCase();
         return st === "CANCELLED" || st === "COMPLETED" || (Number(m.matchTimestamp || 0) < now && Number(m.joinedSlots || 0) === 0);
         });
@@ -1976,11 +2184,13 @@
         }
 
         async function loadSectionData(secId, force) {
+        if (currentAdmin && !isSectionAllowed(secId)) return;
         activeSecId = secId;
+        const restrictedModes = getAllowedModeIds() !== null;
         const map = {
         "sec-dashboard": ["cfg_stats", "tournaments", "users", "gameModes", "participations", "transactions", "withdrawalRequests", "depositOrders"],
-        "sec-matches": ["cfg_stats", "tournaments", "gameModes"],
-        "sec-today-joins": ["tournaments", "gameModes", "users", "participations"],
+        "sec-matches": ["gameModes", "tournaments"].concat(isFullAdmin() ? ["cfg_stats"] : []),
+        "sec-today-joins": restrictedModes ? ["gameModes", "tournaments", "participations"] : ["gameModes", "tournaments", "users", "participations"],
         "sec-gamemodes": ["gameModes"],
         "sec-banners": ["banners", "cfg_homeBanners"],
         "sec-find-user": ["users", "tournaments"],
@@ -1993,11 +2203,19 @@
         "sec-notifications": ["notifications", "scheduledNotifications"],
         "sec-announcements": ["announcements"],
         "sec-support": ["supportTickets"],
-        "sec-staff": ["admins"],
+        "sec-staff": ["gameModes", "admins"],
         "sec-reports": ["cfg_stats", "tournaments", "users", "participations", "transactions", "withdrawalRequests", "depositOrders", "auditLogs"],
         "sec-settings": ["cfg_general", "cfg_website"],
         "sec-logs": ["auditLogs"]
         };
+        if (secId === "sec-today-joins" && restrictedModes) {
+        await ensureLoaded(["gameModes", "tournaments"], force);
+        await ensureLoaded(["participations"], force);
+        return;
+        }
+        if (secId === "sec-matches" || secId === "sec-staff") {
+        await ensureLoaded(["gameModes"], force);
+        }
         await ensureLoaded(map[secId] || [], force);
         }
 
@@ -2014,6 +2232,7 @@
         document.querySelectorAll(".nav-item").forEach(function (btn) {
         btn.onclick = function () {
         document.querySelectorAll(".nav-item").forEach(function (b) { b.classList.remove("active"); });
+        if (currentAdmin && !isSectionAllowed(btn.dataset.sec)) return;
         document.querySelectorAll(".page-sec").forEach(function (s) { s.classList.add("hidden"); });
         btn.classList.add("active");
         const sec = btn.dataset.sec;
@@ -2062,7 +2281,10 @@
         else if (act === "toggleblock") window.toggleBlock(id, el.dataset.blocked === "1");
         else if (act === "procw") window.processWithdrawal(id, el.dataset.uid, Number(el.dataset.amt || 0), el.dataset.txid || "", el.dataset.st);
         else if (act === "sendsched") window.triggerScheduledNow(id);
-        else if (act === "closeticket") window.closeTicket(id);
+        else if (act === "editstaff") window.editStaff(id);
+        else if (act === "loadmore") window.loadMoreCollection(id);
+        else if (act === "loadall") window.loadAllCollection(id);
+        else if (act === "showmore") window.showMoreRows(id);
         });
 
         function getMergedGameModes() {
@@ -2073,27 +2295,32 @@
         }
 
         function syncMatchModeDropdowns() {
-        const opts = getMergedGameModes().filter(function (g) { return g.isActive !== false; }).map(function (g) {
+        const opts = getMergedGameModes()
+        .filter(function (g) { return g.isActive !== false && isModeAllowed(g.id); })
+        .map(function (g) {
         return '<option value="' + esc(g.id) + '|' + esc(g.name) + '">' + esc(g.name) + '</option>';
         }).join("");
         ["fMatchMode", "bMode"].forEach(function (id) {
         const el = document.getElementById(id);
         if (el) el.innerHTML = opts;
         });
+        if (typeof renderStaffModeCheckboxes === "function") renderStaffModeCheckboxes();
         }
 
         // SYNC PUBLIC LIVE COUNTERS TO appConfig/stats FOR fraghexa.in
         function syncPublicWebsiteStats(counts) {
-        if (!loadedMap.users || !loadedMap.tournaments || !loadedMap.cfg_stats) return;
-        const payload = {
-        registeredPlayers: counts.totalUsers,
-        completedMatches: counts.totalCompleted,
-        totalTournaments: counts.totalTournamentsAll,
-        upcomingMatches: counts.liveUpcoming,
-        liveMatches: counts.liveLive,
-        newTournaments: counts.liveUpcoming + counts.liveLive,
-        cancelledMatches: counts.totalCancelled
-        };
+        if (!isFullAdmin() || !loadedMap.users || !loadedMap.tournaments || !loadedMap.cfg_stats) return;
+       const payload = {
+                completedMatches: counts.totalCompleted,
+                totalTournaments: counts.totalTournamentsAll,
+                upcomingMatches: counts.liveUpcoming,
+                liveMatches: counts.liveLive,
+                newTournaments: counts.liveUpcoming + counts.liveLive,
+                cancelledMatches: counts.totalCancelled
+            };
+            if (exactCounts.users != null || !hasMore.users) {
+                payload.registeredPlayers = counts.totalUsers;
+            }
         if (loadedMap.gameModes) {
         payload.liveGameModes = getMergedGameModes().filter(function (g) { return g.isActive !== false; }).length;
         }
@@ -2107,77 +2334,84 @@
         }
 
         function refreshDashboard() {
-        const start = new Date();
-        start.setHours(0, 0, 0, 0);
-        const todayMs = start.getTime();
+            if (!isSectionAllowed("sec-dashboard")) return;
+            const start = new Date();
+            start.setHours(0, 0, 0, 0);
+            const todayMs = start.getTime();
 
-        const totalUsers = store.users.length;
-        document.getElementById("dTotalUsers").textContent = totalUsers;
-        document.getElementById("dActiveUsers").textContent = store.users.filter(function (u) { return !u.isBlocked; }).length;
-        document.getElementById("dBlockedUsers").textContent = store.users.filter(function (u) { return !!u.isBlocked; }).length;
-        document.getElementById("dTodayUsers").textContent = store.users.filter(function (u) { return (u.createdAt || 0) >= todayMs; }).length;
+            const totalUsers = store.users.length;
+            const blockedUsers = store.users.filter(function (u) { return !!u.isBlocked; }).length;
+            const activeUsers = Math.max(0, totalUsers - blockedUsers);
+            const todayUsers = store.users.filter(function (u) { return (Number(u.createdAt) || 0) >= todayMs; }).length;
 
-        const liveUpcoming = store.tournaments.filter(function (m) { return m.status === "UPCOMING"; }).length;
-        const liveLive = store.tournaments.filter(function (m) { return m.status === "LIVE"; }).length;
-        const liveCompleted = store.tournaments.filter(function (m) { return m.status === "COMPLETED"; }).length;
-        const liveCancelled = store.tournaments.filter(function (m) { return m.status === "CANCELLED"; }).length;
+            document.getElementById("dTotalUsers").textContent = totalUsers;
+            document.getElementById("dActiveUsers").textContent = activeUsers;
+            document.getElementById("dBlockedUsers").textContent = blockedUsers;
+            document.getElementById("dTodayUsers").textContent = todayUsers;
 
-        const totalCompleted = liveCompleted + (archiveStats.archivedCompletedMatches || 0);
-        const totalCancelled = liveCancelled + (archiveStats.archivedCancelledMatches || 0);
-        const totalTournamentsAll = store.tournaments.length + (archiveStats.archivedTotalTournaments || 0);
+            const liveUpcoming = store.tournaments.filter(function (m) { return m.status === "UPCOMING"; }).length;
+            const liveLive = store.tournaments.filter(function (m) { return m.status === "LIVE"; }).length;
+            const liveCompleted = store.tournaments.filter(function (m) { return m.status === "COMPLETED"; }).length;
+            const liveCancelled = store.tournaments.filter(function (m) { return m.status === "CANCELLED"; }).length;
 
-        document.getElementById("dTotalMatches").textContent = totalTournamentsAll;
-        document.getElementById("dUpcomingMatches").textContent = liveUpcoming;
-        document.getElementById("dLiveMatches").textContent = liveLive;
-        document.getElementById("dCompletedMatches").textContent = totalCompleted;
-        document.getElementById("dCancelledMatches").textContent = totalCancelled;
+            const totalCompleted = liveCompleted + (archiveStats.archivedCompletedMatches || 0);
+            const totalCancelled = liveCancelled + (archiveStats.archivedCancelledMatches || 0);
+            const totalTournamentsAll = store.tournaments.length + (archiveStats.archivedTotalTournaments || 0);
 
-        syncPublicWebsiteStats({
-        totalUsers: totalUsers,
-        totalCompleted: totalCompleted,
-        totalTournamentsAll: totalTournamentsAll,
-        liveUpcoming: liveUpcoming,
-        liveLive: liveLive,
-        totalCancelled: totalCancelled
-        });
+            document.getElementById("dTotalMatches").textContent = totalTournamentsAll;
+            document.getElementById("dUpcomingMatches").textContent = liveUpcoming;
+            document.getElementById("dLiveMatches").textContent = liveLive;
+            document.getElementById("dCompletedMatches").textContent = totalCompleted;
+            document.getElementById("dCancelledMatches").textContent = totalCancelled;
 
-        const succDep = store.deposits.filter(function (d) { return d.status === "SUCCESS"; });
-        document.getElementById("dTotalDeposits").textContent = succDep.reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
-        document.getElementById("dTodayDeposits").textContent = succDep.filter(function (d) { return (d.timestamp || 0) >= todayMs; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+            syncPublicWebsiteStats({
+                totalUsers: totalUsers,
+                totalCompleted: totalCompleted,
+                totalTournamentsAll: totalTournamentsAll,
+                liveUpcoming: liveUpcoming,
+                liveLive: liveLive,
+                totalCancelled: totalCancelled
+            });
 
-        if (loadedMap.withdrawalRequests) {
-        const pw = store.withdrawals.filter(function (w) { return (w.status || "PENDING") === "PENDING"; });
-        document.getElementById("dPendingWithdrawals").textContent = pw.length;
-        document.getElementById("navPendingW").textContent = pw.length;
+            const succDep = store.deposits.filter(function (d) { return d.status === "SUCCESS"; });
+            document.getElementById("dTotalDeposits").textContent = succDep.reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+            document.getElementById("dTodayDeposits").textContent = succDep.filter(function (d) { return (d.timestamp || 0) >= todayMs; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+
+            if (loadedMap.withdrawalRequests) {
+                const pw = store.withdrawals.filter(function (w) { return (w.status || "PENDING") === "PENDING"; });
+                document.getElementById("dPendingWithdrawals").textContent = pw.length;
+                document.getElementById("navPendingW").textContent = pw.length;
+            }
+            document.getElementById("dTotalWithdrawals").textContent = store.withdrawals.filter(function (w) { return w.status === "APPROVED"; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+            document.getElementById("dTodayWithdrawals").textContent = store.withdrawals.filter(function (w) { return (w.timestamp || 0) >= todayMs; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+
+            document.getElementById("dReferralRewards").textContent = store.users.reduce(function (a, b) { return a + (Number(b.referralCoins) || 0); }, 0);
+            document.getElementById("dSuccessTxns").textContent = store.transactions.filter(function (t) { return t.status === "SUCCESS"; }).length;
+            document.getElementById("dTotalPurchases").textContent = store.transactions.filter(function (t) { return !!t.isCredit; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+
+            const tMap = new Map(store.tournaments.map(function (t) { return [t.id, t]; }));
+            const partCount = store.participations.filter(function (p) {
+                const m = tMap.get(p.tournamentId);
+                if (!m) return false;
+                const ts = p.joinedAt || p.timestamp || p.createdAt || m.matchTimestamp || 0;
+                return ts >= todayMs && ts < todayMs + 86400000;
+            }).length;
+            const txJoinCount = store.transactions.filter(function (t) { return t.type === "MATCH_ENTRY" && (t.timestamp || 0) >= todayMs; }).length;
+            const todayJoins = Math.max(partCount, txJoinCount);
+            document.getElementById("dTodayJoins").textContent = todayJoins;
+            document.getElementById("navTodayJoins").textContent = todayJoins;
+
+            document.getElementById("dRecentTxBody").innerHTML = store.transactions.slice(0, 6).map(function (t) {
+                return [
+                    '<tr><td>' + esc((t.userId || "").slice(0, 8)) + '...</td>',
+                    '<td>' + esc(t.type) + '</td>',
+                    '<td><b>' + esc(t.amount) + '</b></td>',
+                    '<td><span class="badge b-' + esc(t.status || "SUCCESS") + '">' + esc(t.status || "SUCCESS") + '</span></td></tr>'
+                ].join("");
+            }).join("") || '<tr><td colspan="4" style="color:var(--muted);">No transactions</td></tr>';
         }
-        document.getElementById("dTotalWithdrawals").textContent = store.withdrawals.filter(function (w) { return w.status === "APPROVED"; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
-        document.getElementById("dTodayWithdrawals").textContent = store.withdrawals.filter(function (w) { return (w.timestamp || 0) >= todayMs; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
 
-        document.getElementById("dReferralRewards").textContent = store.users.reduce(function (a, b) { return a + (Number(b.referralCoins) || 0); }, 0);
-        document.getElementById("dSuccessTxns").textContent = store.transactions.filter(function (t) { return t.status === "SUCCESS"; }).length;
-        document.getElementById("dTotalPurchases").textContent = store.transactions.filter(function (t) { return !!t.isCredit; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
-
-        const tMap = new Map(store.tournaments.map(function (t) { return [t.id, t]; }));
-        const partCount = store.participations.filter(function (p) {
-        const m = tMap.get(p.tournamentId);
-        if (!m) return false;
-        const ts = p.joinedAt || p.timestamp || p.createdAt || m.matchTimestamp || 0;
-        return ts >= todayMs && ts < todayMs + 86400000;
-        }).length;
-        const txJoinCount = store.transactions.filter(function (t) { return t.type === "MATCH_ENTRY" && (t.timestamp || 0) >= todayMs; }).length;
-        const todayJoins = Math.max(partCount, txJoinCount);
-        document.getElementById("dTodayJoins").textContent = todayJoins;
-        document.getElementById("navTodayJoins").textContent = todayJoins;
-
-        document.getElementById("dRecentTxBody").innerHTML = store.transactions.slice(0, 6).map(function (t) {
-        return [
-        '<tr><td>' + esc((t.userId || "").slice(0, 8)) + '...</td>',
-        '<td>' + esc(t.type) + '</td>',
-        '<td><b>' + esc(t.amount) + '</b></td>',
-        '<td><span class="badge b-' + esc(t.status || "SUCCESS") + '">' + esc(t.status || "SUCCESS") + '</span></td></tr>'
-        ].join("");
-        }).join("") || '<tr><td colspan="4" style="color:var(--muted);">No transactions</td></tr>';
-        }
+       
 
         // 3. TODAY'S MATCH JOINS & MODE FILTER
         document.querySelectorAll(".tj-date-btn").forEach(function (btn) {
@@ -2223,9 +2457,12 @@
         }
 
         function renderTodayJoins() {
-        const uMap = new Map(store.users.map(function (u) { return [u.id, u]; }));
+        const uMap = new Map();
+        Object.keys(userProfileCache).forEach(function (uid) { uMap.set(uid, userProfileCache[uid]); });
+        store.users.forEach(function (u) { uMap.set(u.id, u); });
         const tMap = new Map(store.tournaments.map(function (t) { return [t.id, t]; }));
-        const allModes = getMergedGameModes();
+        const allowedModeIds = getAllowedModeIds();
+        const allModes = getMergedGameModes().filter(function (gm) { return isModeAllowed(gm.id); });
         const mNameMap = new Map(allModes.map(function (m) { return [m.id, m.name]; }));
 
         const enriched = store.participations
@@ -2253,7 +2490,24 @@
         rank: Number(p.rank || 0),
         won: Number(p.winningCoins || 0)
         };
-        }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+        })
+        .filter(function (x) { return isModeAllowed(x.modeId); })
+        .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+
+        if (!isSectionAllowed("sec-dashboard")) {
+        const sN = new Date();
+        sN.setHours(0, 0, 0, 0);
+        const tMs = sN.getTime();
+        document.getElementById("navTodayJoins").textContent = enriched.filter(function (x) {
+        return x.ts >= tMs && x.ts < tMs + 86400000;
+        }).length;
+        }
+
+        if (allowedModeIds !== null && allowedModeIds.length === 1) {
+        tjSelectedMode = allowedModeIds[0];
+        } else if (tjSelectedMode !== "ALL" && !isModeAllowed(tjSelectedMode)) {
+        tjSelectedMode = "ALL";
+        }
 
         const dateList = enriched.filter(function (x) { return isInTjRange(x.ts); });
         const mCounts = new Map();
@@ -2264,7 +2518,11 @@
         mCounts.set(x.modeId, prev);
         });
 
-        let pills = '<button type="button" class="mode-pill-btn ' + (tjSelectedMode === "ALL" ? "active" : "") + '" data-act="tjmode" data-id="ALL">All Modes <span class="mode-pill-count">' + dateList.length + '</span></button>';
+        let pills = "";
+        if (!(allowedModeIds !== null && allowedModeIds.length === 1)) {
+        const allLbl = allowedModeIds !== null ? "My Modes" : "All Modes";
+        pills += '<button type="button" class="mode-pill-btn ' + (tjSelectedMode === "ALL" ? "active" : "") + '" data-act="tjmode" data-id="ALL">' + allLbl + ' <span class="mode-pill-count">' + dateList.length + '</span></button>';
+        }
         mCounts.forEach(function (mc) {
         pills += '<button type="button" class="mode-pill-btn ' + (tjSelectedMode === mc.id ? "active" : "") + '" data-act="tjmode" data-id="' + esc(mc.id) + '">' + esc(mc.name) + ' <span class="mode-pill-count">' + mc.count + '</span></button>';
         });
@@ -2316,7 +2574,11 @@
         };
         });
 
+        const canInspect = isSectionAllowed("sec-find-user");
         document.getElementById("tjTableBody").innerHTML = final.map(function (x) {
+        const actCell = canInspect
+        ? ('<button class="btn btn-sm" data-act="inspect" data-id="' + esc(x.userId) + '">360°</button>')
+        : "-";
         return [
         '<tr><td><b>#' + x.slot + '</b><div style="font-size:10.5px;color:var(--muted);">' + (x.ts ? new Date(x.ts).toLocaleString() : "-") + '</div></td>',
         '<td><b>' + esc(x.tournamentTitle) + '</b><div style="margin-top:3px;"><span class="badge b-UPCOMING">' + esc(x.modeName) + '</span></div></td>',
@@ -2327,9 +2589,15 @@
         '<td><b class="c-gold">' + x.entryPaid + '</b></td>',
         '<td>Kills: <b>' + x.kills + '</b><div style="font-size:11px;color:var(--muted);">Rank: ' + (x.rank > 0 ? "#" + x.rank : "-") + '</div></td>',
         '<td>Won: <b class="c-accent">' + x.won + '</b></td>',
-        '<td><button class="btn btn-sm" data-act="inspect" data-id="' + esc(x.userId) + '">360°</button></td></tr>'
+        '<td>' + actCell + '</td></tr>'
         ].join("");
         }).join("") || '<tr><td colspan="9" style="text-align:center;color:var(--muted);">No joins found for this filter.</td></tr>';
+
+        renderPagerBar(
+        "tjTableBody",
+        "Showing " + final.length + " joins (" + store.participations.length + " loaded" + (hasMore.participations ? ", more in DB" : "") + ")",
+        allowedModeIds === null ? { col: "participations" } : {}
+        );
         }
 
         // 6. FIND USER (360° HISTORY)
@@ -2355,10 +2623,13 @@
 
         async function renderFindSuggestions(autoOpen) {
         await ensureLoaded(["users"], false);
-        const q = (findIn.value || "").trim().toLowerCase();
+        const rawQ = (findIn.value || "").trim();
+        const q = rawQ.toLowerCase();
         const box = document.getElementById("findUserSuggestions");
         if (!q) { box.innerHTML = ""; return; }
-        const matches = store.users.filter(function (u) {
+
+        function filterLocal() {
+        return store.users.filter(function (u) {
         return (u.id || "").toLowerCase().indexOf(q) !== -1 ||
         getUserPlayerId(u).toLowerCase().indexOf(q) !== -1 ||
         getUserRealName(u).toLowerCase().indexOf(q) !== -1 ||
@@ -2368,11 +2639,37 @@
         (u.defaultFfUid || u.ffUid || "").toLowerCase().indexOf(q) !== -1 ||
         (u.defaultIgn || u.ffName || "").toLowerCase().indexOf(q) !== -1;
         });
+        }
+
+        let matches = filterLocal();
+        if (autoOpen && hasMore.users && !matches.length) {
+        const found = [];
+        const docTry = rawQ.indexOf("/") === -1
+        ? await db.collection("users").doc(rawQ).get().catch(function () { return null; })
+        : null;
+        if (docTry && docTry.exists) found.push(Object.assign({ id: docTry.id }, docTry.data()));
+        const lookups = [
+        db.collection("users").where("referralCode", "==", rawQ.toUpperCase()).get().catch(function () { return null; }),
+        db.collection("users").where("email", "==", q).get().catch(function () { return null; }),
+        db.collection("users").where("mobile", "==", rawQ).get().catch(function () { return null; }),
+        db.collection("users").where("defaultFfUid", "==", rawQ).get().catch(function () { return null; })
+        ];
+        const snaps = await Promise.all(lookups);
+        snaps.forEach(function (sn) {
+        if (sn && sn.docs) sn.docs.forEach(function (d) { found.push(Object.assign({ id: d.id }, d.data())); });
+        });
+        if (found.length) {
+        store.users = mergeById(store.users, found);
+        matches = filterLocal();
+        }
+        }
+
         if (!matches.length) {
-        box.innerHTML = '<div style="color:var(--muted);font-size:12.5px;">No user matched "' + esc(q) + '".</div>';
+        const extraBtn = hasMore.users ? ' <button type="button" class="btn btn-sm" data-act="loadall" data-id="users">Load All Users</button>' : "";
+        box.innerHTML = '<div style="color:var(--muted);font-size:12.5px;">No user matched "' + esc(rawQ) + '".' + extraBtn + '</div>';
         return;
         }
-        box.innerHTML = matches.slice(0, 8).map(function (u) {
+        box.innerHTML = matches.slice(0, 30).map(function (u) {
         return [
         '<div class="user-hit-card ' + (u.id === inspectedUserId ? "selected" : "") + '" data-act="inspect" data-id="' + esc(u.id) + '">',
         '<div><b>' + esc(getUserRealName(u)) + '</b> (@' + esc(u.username || "Player") + ')',
@@ -2426,18 +2723,18 @@
         '<div><span style="color:var(--muted);">Referred By:</span><br><b>' + esc(u.referredBy || "Direct") + '</b> (' + Number(u.totalReferrals || 0) + ' Invites)</div>'
         ].join("");
 
-        const rawParts = loadedMap.participations
+        const rawParts = (loadedMap.participations && !hasMore.participations)
         ? store.participations.filter(function (p) { return p.userId === u.id; })
-        : (await db.collection("participations").where("userId", "==", u.id).limit(60).get()).docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-        const rawTxns = loadedMap.transactions
+        : (await db.collection("participations").where("userId", "==", u.id).get()).docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        const rawTxns = (loadedMap.transactions && !hasMore.transactions)
         ? store.transactions.filter(function (t) { return t.userId === u.id; })
-        : (await db.collection("transactions").where("userId", "==", u.id).limit(60).get()).docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-        const rawDeps = loadedMap.depositOrders
+        : (await db.collection("transactions").where("userId", "==", u.id).get()).docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        const rawDeps = (loadedMap.depositOrders && !hasMore.depositOrders)
         ? store.deposits.filter(function (d) { return d.userId === u.id; })
-        : (await db.collection("depositOrders").where("userId", "==", u.id).limit(40).get()).docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-        const rawWiths = loadedMap.withdrawalRequests
+        : (await db.collection("depositOrders").where("userId", "==", u.id).get()).docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        const rawWiths = (loadedMap.withdrawalRequests && !hasMore.withdrawalRequests)
         ? store.withdrawals.filter(function (w) { return w.userId === u.id; })
-        : (await db.collection("withdrawalRequests").where("userId", "==", u.id).limit(40).get()).docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        : (await db.collection("withdrawalRequests").where("userId", "==", u.id).get()).docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
 
         const tMap = new Map(store.tournaments.map(function (t) { return [t.id, t]; }));
         const uParts = rawParts.filter(function (p) { return !p.tournamentId || tMap.has(p.tournamentId); }).map(function (p) {
@@ -2456,7 +2753,9 @@
         const uTxns = rawTxns.sort(function (a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
         const uDeps = rawDeps.sort(function (a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
         const uWiths = rawWiths.sort(function (a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
-        const uRefs = store.users.filter(function (x) { return (x.referredBy || "").toUpperCase() === pId; });
+        const uRefs = (loadedMap.users && !hasMore.users)
+        ? store.users.filter(function (x) { return (x.referredBy || "").toUpperCase() === pId; })
+        : (await db.collection("users").where("referredBy", "==", pId).get()).docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
 
         const totalDep = uDeps.filter(function (d) { return d.status === "SUCCESS"; }).reduce(function (s, d) { return s + (Number(d.amount) || 0); }, 0);
         const totalPaid = uParts.reduce(function (s, p) { return s + p.paid; }, 0);
@@ -2531,6 +2830,7 @@
         const st = document.getElementById("matchStatusFilter").value;
         const list = store.tournaments.filter(function (m) {
         if (m.status === "CANCELLED") return false;
+        if (!isModeAllowed(m.modeId)) return false;
         return (st === "ALL" || m.status === st) && (!q || (m.title || "").toLowerCase().indexOf(q) !== -1);
         });
 
@@ -2553,24 +2853,32 @@
         ].join("");
         }).join("") || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No active matches</td></tr>';
 
+        renderPagerBar(
+        "matchesTableBody",
+        "Showing " + list.length + " matches" + (hasMore.tournaments ? " (more in DB)" : ""),
+        getAllowedModeIds() === null ? { col: "tournaments" } : {}
+        );
+
         const resSel = document.getElementById("resMatchSelect");
         const prev = resSel.value;
         resSel.innerHTML = '<option value="">-- Select Tournament --</option>' + store.tournaments.filter(function (m) {
-        return m.status !== "CANCELLED";
+        return m.status !== "CANCELLED" && isModeAllowed(m.modeId);
         }).map(function (m) {
         return '<option value="' + esc(m.id) + '">[' + esc(m.status) + '] ' + esc(m.title) + '</option>';
         }).join("");
         resSel.value = prev;
         }
-
         async function saveMatch(statusOverride) {
         const title = document.getElementById("fMatchTitle").value.trim();
         if (!title) return toast("Match Name required.", true);
         const parts = document.getElementById("fMatchMode").value.split("|");
+        if (!parts[0]) return toast("Game Mode select karein.", true);
+        if (!isModeAllowed(parts[0])) return toast("Is mode mein match create karne ka access nahi hai.", true);
         const dt = document.getElementById("fMatchTime").value;
         const ts = dt ? new Date(dt).getTime() : Date.now() + 3600000;
         const eid = document.getElementById("editingMatchId").value;
         const existingMatch = eid ? store.tournaments.find(function (x) { return x.id === eid; }) : null;
+        if (existingMatch && !isModeAllowed(existingMatch.modeId)) return toast("Is match ko edit karne ka access nahi hai.", true);
         const ref = eid ? db.collection("tournaments").doc(eid) : db.collection("tournaments").doc();
 
         await ref.set({
@@ -2629,7 +2937,7 @@
 
         window.editMatch = function (id) {
         const m = store.tournaments.find(function (x) { return x.id === id; });
-        if (!m) return;
+        if (!m || !isModeAllowed(m.modeId)) return toast("Is mode ka access nahi hai.", true);
         document.querySelector('[data-msub="m-create"]').click();
         document.getElementById("matchFormHeading").textContent = "Edit Tournament: " + (m.title || "");
         document.getElementById("editingMatchId").value = m.id;
@@ -2657,7 +2965,7 @@
 
         window.duplicateMatch = function (id) {
         const m = store.tournaments.find(function (x) { return x.id === id; });
-        if (!m) return;
+        if (!m || !isModeAllowed(m.modeId)) return toast("Is mode ka access nahi hai.", true);
         document.querySelector('[data-msub="m-create"]').click();
         document.getElementById("matchFormHeading").textContent = "Create New Tournament";
         document.getElementById("btnPublishMatch").textContent = "Publish Match";
@@ -2677,14 +2985,16 @@
         };
 
         document.getElementById("btnCreateBulk").onclick = async function () {
-        const count = Math.min(20, Math.max(1, Number(document.getElementById("bCount").value) || 1));
+        const count = Math.max(1, Math.min(200, Number(document.getElementById("bCount").value) || 1));
         const prefix = document.getElementById("bPrefix").value.trim() || "Match";
         const parts = document.getElementById("bMode").value.split("|");
+        if (!parts[0] || !isModeAllowed(parts[0])) return toast("Is mode mein bulk match banane ka access nahi hai.", true);
         const st = document.getElementById("bStartTime").value;
         const baseTs = st ? new Date(st).getTime() : Date.now() + 3600000;
         const intMs = (Number(document.getElementById("bInterval").value) || 30) * 60000;
         const bulkBannerUrl = document.getElementById("bBannerUrl").value.trim();
-        const batch = db.batch();
+        let batch = db.batch();
+        let ops = 0;
 
         for (let i = 0; i < count; i++) {
         const ref = db.collection("tournaments").doc();
@@ -2711,8 +3021,14 @@
         status: "UPCOMING",
         allowJoining: true
         });
-        }
+        ops++;
+        if (ops === 400) {
         await batch.commit();
+        batch = db.batch();
+        ops = 0;
+        }
+        }
+        if (ops > 0) await batch.commit();
         await logAudit("BULK_MATCHES_CREATED", count + " matches (" + prefix + ")");
         await reloadOne("tournaments");
         toast(count + " matches published!");
@@ -2721,7 +3037,7 @@
 
         window.openRoomModal = async function (id) {
         const m = store.tournaments.find(function (x) { return x.id === id; });
-        if (!m) return;
+        if (!m || !isModeAllowed(m.modeId)) return toast("Is mode ka access nahi hai.", true);
         document.getElementById("rmMatchId").value = m.id;
         document.getElementById("rmTitle").textContent = m.title;
         document.getElementById("rmRoomId").value = m.roomId || "";
@@ -2743,6 +3059,8 @@
         document.getElementById("btnSaveRm").onclick = async function () {
         const id = document.getElementById("rmMatchId").value;
         const newStatus = document.getElementById("rmStatus").value;
+        const targetMatch = store.tournaments.find(function (x) { return x.id === id; });
+        if (!targetMatch || !isModeAllowed(targetMatch.modeId)) return toast("Is mode ka access nahi hai.", true);
         if (newStatus === "CANCELLED") {
         if (!confirm("Cancel karne par match aur iske saare joins permanently delete ho jayenge (entry fee refund ke saath). Continue?")) return;
         const refunded = await deleteMatchCascade(id, true, "CANCELLED");
@@ -2768,6 +3086,7 @@
         const id = document.getElementById("resMatchSelect").value;
         if (!id) return toast("Select tournament", true);
         settlementMatch = store.tournaments.find(function (m) { return m.id === id; });
+        if (!settlementMatch || !isModeAllowed(settlementMatch.modeId)) return toast("Is mode ka access nahi hai.", true);
         const sum = document.getElementById("resMatchSummary");
         sum.classList.remove("hidden");
         sum.innerHTML = '<b>' + esc(settlementMatch.title) + '</b> • Per Kill: <b>' + settlementMatch.perKillReward + '</b>';
@@ -2800,6 +3119,7 @@
 
         document.getElementById("btnApproveResults").onclick = async function () {
         if (!settlementMatch || !settlementPlayers.length) return;
+        if (!isModeAllowed(settlementMatch.modeId)) return toast("Is mode ka access nahi hai.", true);
         const pk = Number(settlementMatch.perKillReward || 0);
         const batch = db.batch();
         const now = Date.now();
@@ -2933,7 +3253,8 @@
         (u.defaultFfUid || u.ffUid || "").toLowerCase().indexOf(q) !== -1;
         });
 
-        document.getElementById("usersBody").innerHTML = list.map(function (u) {
+        const shown = list.slice(0, usersRenderLimit);
+        document.getElementById("usersBody").innerHTML = shown.map(function (u) {
         const pId = getUserPlayerId(u);
         const total = (u.depositCoins || 0) + (u.winCoins || 0) + (u.bonusCoins || 0) + (u.referralCoins || 0);
         return [
@@ -2951,7 +3272,14 @@
         '<button class="btn btn-danger btn-sm" data-act="toggleblock" data-id="' + esc(u.id) + '" data-blocked="' + (u.isBlocked ? "1" : "0") + '">' + (u.isBlocked ? "Unblock" : "Block") + '</button>',
         '</div></td></tr>'
         ].join("");
-        }).join("");
+        }).join("") || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No users found.</td></tr>';
+
+        const totalInDb = exactCounts.users != null ? Math.max(exactCounts.users, store.users.length) : store.users.length;
+        renderPagerBar(
+        "usersBody",
+        "Showing " + shown.length + " of " + list.length + " matched (" + store.users.length + " / " + totalInDb + " loaded)",
+        { col: "users", showMoreKey: list.length > usersRenderLimit ? "users" : "" }
+        );
         }
 
         window.prefillWallet = function (uid) {
@@ -3000,9 +3328,16 @@
         };
 
         function renderTxLedger() {
-        document.getElementById("txLedgerBody").innerHTML = store.transactions.slice(0, 60).map(function (t) {
-        return '<tr><td>' + esc((t.txId || t.id).slice(0, 10)) + '</td><td>' + esc(t.userId) + '</td><td>' + esc(t.type) + '</td><td class="' + (t.isCredit ? "c-accent" : "c-danger") + '">' + (t.isCredit ? "+" : "-") + t.amount + '</td><td>' + esc(t.note || "-") + '</td><td>' + (t.timestamp ? new Date(t.timestamp).toLocaleString() : "-") + '</td></tr>';
-        }).join("");
+        const shown = store.transactions.slice(0, txRenderLimit);
+        document.getElementById("txLedgerBody").innerHTML = shown.map(function (t) {
+        return '<tr><td>' + esc((t.txId || t.id || "").slice(0, 10)) + '</td><td>' + esc(t.userId) + '</td><td>' + esc(t.type) + '</td><td class="' + (t.isCredit ? "c-accent" : "c-danger") + '">' + (t.isCredit ? "+" : "-") + t.amount + '</td><td>' + esc(t.note || "-") + '</td><td>' + (t.timestamp ? new Date(t.timestamp).toLocaleString() : "-") + '</td></tr>';
+        }).join("") || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No transactions</td></tr>';
+
+        renderPagerBar(
+        "txLedgerBody",
+        "Showing " + shown.length + " of " + store.transactions.length + " loaded" + (hasMore.transactions ? " (more in DB)" : ""),
+        { col: "transactions", showMoreKey: store.transactions.length > txRenderLimit ? "txns" : "" }
+        );
         }
 
         // DEPOSITS & WITHDRAWALS
@@ -3019,6 +3354,7 @@
         document.getElementById("depositsBody").innerHTML = store.deposits.map(function (d) {
         return '<tr><td>' + esc(d.orderId || d.id) + '</td><td>' + esc(d.username || d.userId) + '</td><td>' + esc(d.amount) + '</td><td>' + esc(d.gateway || "SPACEPAY") + '</td><td>' + esc(d.status) + '</td><td>' + (d.timestamp ? new Date(d.timestamp).toLocaleString() : "-") + '</td></tr>';
         }).join("");
+        renderPagerBar("depositsBody", "Loaded " + store.deposits.length + " deposit orders" + (hasMore.depositOrders ? " (more in DB)" : ""), { col: "depositOrders" });
         }
 
         function renderWithdrawals() {
@@ -3032,6 +3368,7 @@
         : "Done";
         return '<tr><td>' + esc(w.username || w.userId) + '</td><td>' + esc(w.upiId || "-") + '</td><td>' + esc(w.amount) + '</td><td>' + (w.timestamp ? new Date(w.timestamp).toLocaleString() : "-") + '</td><td>' + esc(st) + '</td><td>' + acts + '</td></tr>';
         }).join("");
+        renderPagerBar("withdrawalsBody", "Loaded " + store.withdrawals.length + " withdrawals" + (hasMore.withdrawalRequests ? " (more in DB)" : ""), { col: "withdrawalRequests" });
         }
 
         window.processWithdrawal = async function (id, uid, amt, txId, st) {
@@ -3077,16 +3414,25 @@
         }).sort(function (a, b) { return (b.count - a.count) || (b.coins - a.coins); });
 
         store.referrals = all;
-        document.getElementById("refKpiTotal").textContent = tRefs;
-        document.getElementById("refKpiCoins").textContent = tCoins;
-        document.getElementById("refKpiActive").textContent = act;
+        const uSuf = hasMore.users ? "+" : "";
+        document.getElementById("refKpiTotal").textContent = tRefs + uSuf;
+        document.getElementById("refKpiCoins").textContent = tCoins + uSuf;
+        document.getElementById("refKpiActive").textContent = act + uSuf;
 
         const q = (document.getElementById("refSearchInput").value || "").toLowerCase();
-        document.getElementById("referralsTableBody").innerHTML = all.filter(function (r) {
+        const filtered = all.filter(function (r) {
         return !q || r.username.toLowerCase().indexOf(q) !== -1 || r.code.toLowerCase().indexOf(q) !== -1;
-        }).slice(0, 60).map(function (r, i) {
+        });
+        const shown = filtered.slice(0, refsRenderLimit);
+        document.getElementById("referralsTableBody").innerHTML = shown.map(function (r, i) {
         return '<tr><td>#' + (i + 1) + '</td><td><b>' + esc(r.username) + '</b></td><td><code>' + esc(r.code) + '</code></td><td>' + esc(r.by) + '</td><td><b>' + r.count + '</b></td><td class="c-gold"><b>' + r.coins + '</b></td><td><button class="btn btn-gold btn-sm" data-act="inspect" data-id="' + esc(r.uid) + '">360°</button></td></tr>';
-        }).join("");
+        }).join("") || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No referrals found.</td></tr>';
+
+        renderPagerBar(
+        "referralsTableBody",
+        "Showing " + shown.length + " of " + filtered.length + " (" + store.users.length + " users loaded" + (hasMore.users ? ", more in DB" : "") + ")",
+        { col: "users", showMoreKey: filtered.length > refsRenderLimit ? "refs" : "" }
+        );
         }
 
         document.getElementById("btnSaveRefCfg").onclick = async function () {
@@ -3357,6 +3703,7 @@
         document.getElementById("supportBody").innerHTML = store.support.map(function (t) {
         return '<tr><td>' + esc(t.userId) + '</td><td>' + esc(t.category || "General") + '</td><td>' + esc(t.message) + '</td><td>' + esc(t.status || "OPEN") + '</td><td><div style="display:flex;gap:5px;"><button class="btn btn-sm" data-act="closeticket" data-id="' + esc(t.id) + '">Resolve</button><button class="btn btn-danger btn-sm" data-act="deldoc" data-col="supportTickets" data-id="' + esc(t.id) + '">Del</button></div></td></tr>';
         }).join("");
+        renderPagerBar("supportBody", "Loaded " + store.support.length + " tickets" + (hasMore.supportTickets ? " (more in DB)" : ""), { col: "supportTickets" });
         }
 
         window.closeTicket = async function (id) {
@@ -3375,23 +3722,138 @@
         toast(resolved.length + " resolved tickets deleted!");
         };
 
+        function renderStaffModeCheckboxes(preselected) {
+        const wrap = document.getElementById("stModesWrap");
+        const grid = document.getElementById("stModesGrid");
+        const roleEl = document.getElementById("stRole");
+        const hint = document.getElementById("stModesHint");
+        if (!wrap || !grid || !roleEl) return;
+
+        const role = roleEl.value;
+        const showModes = role === "MODE_HOST" || role === "MATCH_MANAGER" || role === "RESULT_MANAGER";
+        wrap.classList.toggle("hidden", !showModes);
+        if (hint) {
+        hint.textContent = role === "MODE_HOST"
+        ? "Mode Host ke liye kam se kam 1 mode select karein"
+        : "Khaali chhoda to sabhi modes milenge; check kiya to sirf selected modes";
+        }
+
+        const prevChecked = new Set(Array.isArray(preselected) ? preselected : getSelectedStaffModes());
+        const modes = getMergedGameModes();
+        grid.innerHTML = modes.map(function (m) {
+        const chk = prevChecked.has(m.id) ? "checked" : "";
+        return '<label class="mode-chk-item"><input type="checkbox" name="stModeChk" value="' + esc(m.id) + '" ' + chk + ' /><span>' + esc(m.name) + '</span></label>';
+        }).join("");
+        }
+
+        function getSelectedStaffModes() {
+        const out = [];
+        document.querySelectorAll('input[name="stModeChk"]:checked').forEach(function (el) {
+        if (el.value) out.push(el.value);
+        });
+        return out;
+        }
+
+        document.getElementById("stRole").onchange = function () { renderStaffModeCheckboxes(); };
+        document.getElementById("btnStModesAll").onclick = function () {
+        document.querySelectorAll('input[name="stModeChk"]').forEach(function (el) { el.checked = true; });
+        };
+        document.getElementById("btnStModesNone").onclick = function () {
+        document.querySelectorAll('input[name="stModeChk"]').forEach(function (el) { el.checked = false; });
+        };
+
+        document.getElementById("btnResetStaff").onclick = function () {
+        editingStaffUid = "";
+        document.getElementById("staffFormHeading").textContent = "Add Staff / Mode Host Account";
+        document.getElementById("btnAddStaff").textContent = "Add / Save Staff";
+        const uidEl = document.getElementById("stUid");
+        uidEl.value = "";
+        uidEl.disabled = false;
+        document.getElementById("stName").value = "";
+        document.getElementById("stRole").value = "MODE_HOST";
+        renderStaffModeCheckboxes([]);
+        };
+
+        window.editStaff = function (uid) {
+        const s = store.staff.find(function (x) { return x.id === uid; });
+        if (!s) return;
+        editingStaffUid = s.id;
+        document.getElementById("staffFormHeading").textContent = "Edit Staff: " + (s.name || s.id);
+        document.getElementById("btnAddStaff").textContent = "Update Staff";
+        const uidEl = document.getElementById("stUid");
+        uidEl.value = s.id;
+        uidEl.disabled = true;
+        document.getElementById("stName").value = s.name || "";
+        document.getElementById("stRole").value = s.role || "MODE_HOST";
+        renderStaffModeCheckboxes(Array.isArray(s.assignedModes) ? s.assignedModes : []);
+        toast("Editing staff — changes karke Update Staff dabao.");
+        };
+
         document.getElementById("btnAddStaff").onclick = async function () {
         const uid = document.getElementById("stUid").value.trim();
-        if (!uid) return;
-        await db.collection("admins").doc(uid).set({
+        const name = document.getElementById("stName").value.trim();
+        const role = document.getElementById("stRole").value;
+        if (!uid) return toast("Firebase Auth UID required.", true);
+
+        const needsModes = role === "MODE_HOST" || role === "MATCH_MANAGER" || role === "RESULT_MANAGER";
+        const assignedModes = needsModes ? getSelectedStaffModes() : [];
+        if (role === "MODE_HOST" && !assignedModes.length) {
+        return toast("Mode Host ke liye kam se kam 1 Game Mode select karein.", true);
+        }
+
+        const payload = {
         uid: uid,
-        name: document.getElementById("stName").value.trim(),
-        role: document.getElementById("stRole").value,
-        addedAt: Date.now()
-        });
+        name: name || role,
+        role: role,
+        assignedModes: assignedModes,
+        updatedAt: Date.now()
+        };
+        if (!editingStaffUid) payload.addedAt = Date.now();
+        await db.collection("admins").doc(uid).set(payload, { merge: true });
+
+        if (currentAdmin && currentAdmin.uid === uid) {
+        currentAdmin.role = role;
+        currentAdmin.assignedModes = assignedModes;
+        applyRolePermissions(role);
+        syncMatchModeDropdowns();
+        }
+
+        await logAudit(editingStaffUid ? "STAFF_UPDATED" : "STAFF_ADDED", role + " | " + uid + (assignedModes.length ? " | modes: " + assignedModes.join(",") : ""));
+        document.getElementById("btnResetStaff").click();
         await reloadOne("admins");
-        toast("Staff added!");
+        toast("Staff / Host saved!");
         };
 
         function renderStaff() {
+        const mMap = new Map(getMergedGameModes().map(function (m) { return [m.id, m.name]; }));
         document.getElementById("staffBody").innerHTML = store.staff.map(function (s) {
-        return '<tr><td><code>' + esc(s.id) + '</code></td><td>' + esc(s.name || "Admin") + '</td><td>' + esc(s.role || "SUPER_ADMIN") + '</td><td><button class="btn btn-danger btn-sm" data-act="deldoc" data-col="admins" data-id="' + esc(s.id) + '">Revoke</button></td></tr>';
+        const role = s.role || "SUPER_ADMIN";
+        const modes = Array.isArray(s.assignedModes) ? s.assignedModes.filter(Boolean) : [];
+        let modesCell = "";
+        if (role === "SUPER_ADMIN" || role === "ADMIN") {
+        modesCell = '<span class="badge b-LIVE">All (Full Admin)</span>';
+        } else if (modes.length) {
+        modesCell = modes.map(function (mid) {
+        return '<span class="badge b-UPCOMING" style="margin:2px;">' + esc(mMap.get(mid) || mid) + '</span>';
         }).join("");
+        } else if (role === "MATCH_MANAGER" || role === "RESULT_MANAGER") {
+        modesCell = '<span class="badge b-COMPLETED">All Modes</span>';
+        } else {
+        modesCell = '<span style="color:var(--muted);">No Dashboard / Role Only</span>';
+        }
+        return [
+        '<tr><td><code>' + esc(s.id) + '</code></td>',
+        '<td><b>' + esc(s.name || "Admin") + '</b></td>',
+        '<td><span class="badge b-LIVE">' + esc(role) + '</span></td>',
+        '<td>' + modesCell + '</td>',
+        '<td><div style="display:flex;gap:5px;flex-wrap:wrap;">',
+        '<button class="btn btn-gold btn-sm" data-act="editstaff" data-id="' + esc(s.id) + '">Edit</button>',
+        '<button class="btn btn-danger btn-sm" data-act="deldoc" data-col="admins" data-id="' + esc(s.id) + '">Revoke</button>',
+        '</div></td></tr>'
+        ].join("");
+        }).join("") || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No staff found.</td></tr>';
+
+        renderPagerBar("staffBody", "Loaded " + store.staff.length + " staff/hosts" + (hasMore.admins ? " (more in DB)" : ""), { col: "admins" });
         }
 
         document.getElementById("btnSaveSettings").onclick = async function () {
@@ -3446,9 +3908,13 @@
         };
 
         window.delDoc = async function (c, id) {
+        if (c === "admins" && currentAdmin && id === currentAdmin.uid) {
+        return toast("Aap apna khud ka access revoke nahi kar sakte.", true);
+        }
         if (!confirm("Delete permanently?")) return;
         if (c === "tournaments") {
         const m = store.tournaments.find(function (x) { return x.id === id; });
+        if (!m || !isModeAllowed(m.modeId)) return toast("Is mode ka access nahi hai.", true);
         await deleteMatchCascade(id, false, (m && m.status) || "");
         toast("Match & joins deleted!");
         return;
@@ -3459,51 +3925,213 @@
         };
 
         // QUOTA-OPTIMIZED FETCHERS
-        async function reloadOne(c) {
-        try {
-        if (c === "cfg_stats") {
-        const s = await db.collection("appConfig").doc("stats").get();
-        if (s.exists) {
-        const d = s.data();
-        archiveStats.archivedCompletedMatches = Number(d.archivedCompletedMatches || 0);
-        archiveStats.archivedCancelledMatches = Number(d.archivedCancelledMatches || 0);
-        archiveStats.archivedTotalTournaments = Number(d.archivedTotalTournaments || 0);
+        window.showMoreRows = function (key) {
+        if (key === "users") { usersRenderLimit += 100; renderUsers(); }
+        else if (key === "refs") { refsRenderLimit += 100; renderReferrals(); }
+        else if (key === "txns") { txRenderLimit += 150; renderTxLedger(); }
+        };
+
+        function rerenderCol(c) {
+        if (c === "users") { renderUsers(); renderReferrals(); }
+        else if (c === "tournaments") renderMatches();
+        else if (c === "participations") renderTodayJoins();
+        else if (c === "transactions") renderTxLedger();
+        else if (c === "withdrawalRequests") renderWithdrawals();
+        else if (c === "depositOrders") renderDeposits();
+        else if (c === "supportTickets") renderSupport();
+        else if (c === "admins") renderStaff();
         }
-        } else if (c === "tournaments") {
-        const s = await db.collection("tournaments").orderBy("matchTimestamp", "desc").limit(80).get();
-        store.tournaments = await autoCleanupTournaments(
-        s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })
-        );
-        renderMatches();
-        if (loadedMap.participations) renderTodayJoins();
-        } else if (c === "users") {
-        const s = await db.collection("users").limit(300).get();
-        store.users = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-        renderUsers();
-        renderReferrals();
-        } else if (c === "participations") {
-        const s = await db.collection("participations").limit(200).get();
-        store.participations = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-        renderTodayJoins();
-        } else if (c === "transactions") {
-        const s = await db.collection("transactions").orderBy("timestamp", "desc").limit(100).get();
-        store.transactions = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-        renderTxLedger();
-        } else if (c === "withdrawalRequests") {
-        const s = await db.collection("withdrawalRequests").orderBy("timestamp", "desc").limit(100).get();
-        store.withdrawals = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-        renderWithdrawals();
-        } else if (c === "depositOrders") {
-        const s = await db.collection("depositOrders").orderBy("timestamp", "desc").limit(100).get();
-        store.deposits = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+
+        window.loadMoreCollection = async function (c) {
+        if (isLoadingCol[c] || !hasMore[c]) return;
+        isLoadingCol[c] = true;
+        rerenderCol(c);
+        try {
+        await reloadOne(c, true);
+        } finally {
+        isLoadingCol[c] = false;
+        rerenderCol(c);
+        if (isSectionAllowed("sec-dashboard")) refreshDashboard();
+        }
+        };
+
+        window.loadAllCollection = async function (c) {
+        if (isLoadingCol[c] || !hasMore[c]) return;
+        isLoadingCol[c] = true;
+        rerenderCol(c);
+        try {
+        let guard = 0;
+        while (hasMore[c] && guard < 200) {
+        const prev = cursors[c];
+        await reloadOne(c, true);
+        guard++;
+        if (cursors[c] === prev) break;
+        }
+        toast("All " + c + " loaded!");
+        } finally {
+        isLoadingCol[c] = false;
+        rerenderCol(c);
+        if (isSectionAllowed("sec-dashboard")) refreshDashboard();
+        }
+        };
+
+        async function safeCount(q, collectionId, fieldFilter) {
+            try {
+                if (q && typeof q.count === "function") {
+                    const snap = await q.count().get();
+                    if (snap && snap.data) return snap.data().count;
+                }
+            } catch (_) {}
+            try {
+                const user = auth.currentUser;
+                if (!user) return null;
+                const token = await user.getIdToken();
+                const sq = { from: [{ collectionId: collectionId }] };
+                if (fieldFilter) sq.where = { fieldFilter: fieldFilter };
+                const res = await fetch(
+                    "https://firestore.googleapis.com/v1/projects/" + firebaseConfig.projectId + "/databases/(default)/documents:runAggregationQuery",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": "Bearer " + token
+                        },
+                        body: JSON.stringify({
+                            structuredAggregationQuery: {
+                                structuredQuery: sq,
+                                aggregations: [{ alias: "cnt", count: {} }]
+                            }
+                        })
+                    }
+                );
+               if (!res.ok) {
+                    const errTxt = await res.text().catch(function () { return ""; });
+                    console.warn("safeCount HTTP error:", collectionId, res.status, errTxt);
+                    return null;
+                }
+                const json = await res.json();
+                const row = Array.isArray(json)
+                    ? (json.find(function (r) { return r && r.result && r.result.aggregateFields && r.result.aggregateFields.cnt; }) || json[0])
+                    : json;
+                const val = row && row.result && row.result.aggregateFields && row.result.aggregateFields.cnt;
+                if (!val) return null;
+                if (val.integerValue != null) return Number(val.integerValue);
+                if (val.doubleValue != null) return Number(val.doubleValue);
+            } catch (e) {
+                console.warn("safeCount error:", collectionId, e && e.message ? e.message : e);
+            }
+            return null;
+        }
+
+        // READ-OPTIMIZED UNCAPPED FETCHERS (.count() + CURSOR PAGINATION + MODE FILTERING)
+        async function reloadOne(c, append) {
+        try {
+        const docIdField = firebase.firestore.FieldPath.documentId();
+        const startDay = new Date();
+        startDay.setHours(0, 0, 0, 0);
+        const todayMs = startDay.getTime();
+
+        if (c === "cfg_stats") {
+                    const s = await db.collection("appConfig").doc("stats").get();
+                    if (s.exists) {
+                        const d = s.data();
+                        archiveStats.archivedCompletedMatches = Number(d.archivedCompletedMatches || 0);
+                        archiveStats.archivedCancelledMatches = Number(d.archivedCancelledMatches || 0);
+                        archiveStats.archivedTotalTournaments = Number(d.archivedTotalTournaments || 0);
+                    }
+                } else if (c === "tournaments") {
+                    const allowedModes = getAllowedModeIds();
+                    if (allowedModes !== null) {
+                        let tDocs = [];
+                        for (let i = 0; i < allowedModes.length; i += 30) {
+                            const chunk = allowedModes.slice(i, i + 30);
+                            const s = await db.collection("tournaments").where("modeId", "in", chunk).get();
+                            s.docs.forEach(function (d) { tDocs.push(Object.assign({ id: d.id }, d.data())); });
+                        }
+                        store.tournaments = tDocs.sort(function (a, b) { return (Number(b.matchTimestamp) || 0) - (Number(a.matchTimestamp) || 0); });
+                    } else {
+                        const s = await db.collection("tournaments").orderBy("matchTimestamp", "desc").get();
+                        const rows = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+                        const cleaned = await autoCleanupTournaments(rows);
+                        store.tournaments = cleaned.sort(function (a, b) { return (Number(b.matchTimestamp) || 0) - (Number(a.matchTimestamp) || 0); });
+                    }
+                    cursors.tournaments = null;
+                    hasMore.tournaments = false;
+                    renderMatches();
+                    if (loadedMap.participations) renderTodayJoins();
+                } else if (c === "users") {
+                    const s = await db.collection("users").get();
+                    store.users = s.docs
+                        .map(function (d) { return Object.assign({ id: d.id }, d.data()); })
+                        .sort(function (a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
+                    exactCounts.users = store.users.length;
+                    exactCounts.blockedUsers = store.users.filter(function (u) { return !!u.isBlocked; }).length;
+                    exactCounts.todayUsers = store.users.filter(function (u) { return (Number(u.createdAt) || 0) >= todayMs; }).length;
+                    cursors.users = null;
+                    hasMore.users = false;
+                    renderUsers();
+                    renderReferrals();
+                } else if (c === "participations") {
+                    const allowedModes = getAllowedModeIds();
+                    if (allowedModes !== null) {
+                        const tIds = store.tournaments.map(function (t) { return t.id; }).filter(Boolean);
+                        let pDocs = [];
+                        for (let i = 0; i < tIds.length; i += 30) {
+                            const chunk = tIds.slice(i, i + 30);
+                            const ps = await db.collection("participations").where("tournamentId", "in", chunk).get();
+                            ps.docs.forEach(function (d) { pDocs.push(Object.assign({ id: d.id }, d.data())); });
+                        }
+                        store.participations = pDocs;
+                        if (!isSectionAllowed("sec-users") && !isSectionAllowed("sec-find-user")) {
+                            const missingUids = Array.from(new Set(pDocs.map(function (p) { return p.userId; }).filter(function (uid) { return uid && !userProfileCache[uid]; })));
+                            for (let j = 0; j < missingUids.length; j += 20) {
+                                const uChunk = missingUids.slice(j, j + 20);
+                                await Promise.all(uChunk.map(function (uid) {
+                                    return db.collection("users").doc(uid).get().then(function (us) {
+                                        if (us.exists) userProfileCache[uid] = Object.assign({ id: us.id }, us.data());
+                                    }).catch(function () {});
+                                }));
+                            }
+                        }
+                    } else {
+                        const s = await db.collection("participations").get();
+                        store.participations = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+                    }
+                    exactCounts.todayJoins = null;
+                    cursors.participations = null;
+                    hasMore.participations = false;
+                    renderTodayJoins();
+                } else if (c === "transactions") {
+                    const s = await db.collection("transactions").orderBy("timestamp", "desc").get();
+                    store.transactions = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+                    exactCounts.txnsSuccess = store.transactions.filter(function (t) { return t.status === "SUCCESS"; }).length;
+                    cursors.transactions = null;
+                    hasMore.transactions = false;
+                    renderTxLedger();
+                } else if (c === "withdrawalRequests") {
+                    const s = await db.collection("withdrawalRequests").orderBy("timestamp", "desc").get();
+                    store.withdrawals = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+                    cursors.withdrawalRequests = null;
+                    hasMore.withdrawalRequests = false;
+                    renderWithdrawals();
+                } else if (c === "depositOrders") {
+                    const s = await db.collection("depositOrders").orderBy("timestamp", "desc").get();
+                    store.deposits = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+                    cursors.depositOrders = null;
+                    hasMore.depositOrders = false;
+                    renderDeposits();
+        const rows = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        store.deposits = append ? mergeById(store.deposits, rows).sort(function (a, b) { return (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0); }) : rows;
+        cursors.depositOrders = s.docs.length ? s.docs[s.docs.length - 1] : (append ? cursors.depositOrders : null);
+        hasMore.depositOrders = s.docs.length === PAGE_SIZES.depositOrders;
         renderDeposits();
         } else if (c === "gameModes") {
-        const s = await db.collection("gameModes").orderBy("displayOrder", "asc").limit(40).get();
+        const s = await db.collection("gameModes").orderBy("displayOrder", "asc").get();
         store.gameModes = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderGameModes();
         syncMatchModeDropdowns();
         } else if (c === "banners") {
-        const s = await db.collection("banners").limit(20).get();
+        const s = await db.collection("banners").get();
         store.banners = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
         renderBanners();
         } else if (c === "notifications") {
@@ -3525,7 +4153,7 @@
         store.notifications = keep;
         renderNotifications();
         } else if (c === "scheduledNotifications") {
-        const s = await db.collection("scheduledNotifications").orderBy("scheduledAt", "asc").limit(40).get();
+        const s = await db.collection("scheduledNotifications").orderBy("scheduledAt", "asc").get();
         const now = Date.now();
         const raw = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         const keep = [];
@@ -3543,17 +4171,21 @@
         store.scheduledNotifications = keep;
         renderScheduledQueue();
         } else if (c === "announcements") {
-        const s = await db.collection("announcements").limit(20).get();
+        const s = await db.collection("announcements").get();
         store.announcements = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
         renderAnnouncements();
         } else if (c === "supportTickets") {
-        const s = await db.collection("supportTickets").limit(50).get();
-        store.support = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-        renderSupport();
-        } else if (c === "admins") {
-        const s = await db.collection("admins").limit(20).get();
-        store.staff = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-        renderStaff();
+                    const s = await db.collection("supportTickets").get();
+                    store.support = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+                    cursors.supportTickets = null;
+                    hasMore.supportTickets = false;
+                    renderSupport();
+                } else if (c === "admins") {
+                    const s = await db.collection("admins").get();
+                    store.staff = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+                    cursors.admins = null;
+                    hasMore.admins = false;
+                    renderStaff();
         } else if (c === "auditLogs") {
         const s = await db.collection("auditLogs").orderBy("timestamp", "desc").limit(40).get();
         const rawLogs = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
@@ -3632,7 +4264,7 @@
         }
         }
         loadedMap[c] = true;
-        refreshDashboard();
+        if (isSectionAllowed("sec-dashboard")) refreshDashboard();
         if (inspectedUserId && activeSecId === "sec-find-user") renderInspectedUser();
         } catch (err) {
         console.warn("reloadOne", c, err.message);
@@ -3640,24 +4272,31 @@
         }
 
         function bindAllCollections() {
+        if (isSectionAllowed("sec-notifications")) {
         ensureLoaded(["scheduledNotifications"], false);
-        loadSectionData(activeSecId, false);
         if (schedTimerId) clearInterval(schedTimerId);
         schedTimerId = setInterval(processScheduledNotifications, 10000);
+        }
+        loadSectionData(activeSecId, false);
+        if (isFullAdmin()) {
         if (matchCleanupTimerId) clearInterval(matchCleanupTimerId);
         matchCleanupTimerId = setInterval(async function () {
         if (loadedMap.tournaments && store.tournaments.length) {
         store.tournaments = await autoCleanupTournaments(store.tournaments);
         }
         }, 15000);
-        if (pendingWUnsub) pendingWUnsub();
+        }
+        if (pendingWUnsub) { pendingWUnsub(); pendingWUnsub = null; }
+        if (isSectionAllowed("sec-withdrawals") || isSectionAllowed("sec-dashboard")) {
         pendingWUnsub = db.collection("withdrawalRequests")
         .where("status", "==", "PENDING")
-        .limit(25)
         .onSnapshot(function (s) {
-        document.getElementById("navPendingW").textContent = s.size;
-        document.getElementById("dPendingWithdrawals").textContent = s.size;
+        const navW = document.getElementById("navPendingW");
+        const dashW = document.getElementById("dPendingWithdrawals");
+        if (navW) navW.textContent = s.size;
+        if (dashW) dashW.textContent = s.size;
         }, function () {});
+        }
         }
 
         // AUTH & LOGIN
@@ -3679,20 +4318,45 @@
         await auth.signOut();
         return;
         }
-        const role = snap.data().role || "SUPER_ADMIN";
-        currentAdmin = { uid: user.uid, email: user.email, role: role };
+        const data = snap.data() || {};
+        const role = String(data.role || "SUPER_ADMIN").trim().toUpperCase();
+        const assignedModes = Array.isArray(data.assignedModes) ? data.assignedModes.filter(Boolean) : [];
+        if (!Object.prototype.hasOwnProperty.call(ROLE_SECTIONS, role)) {
+        errEl.textContent = "Access Denied: Unknown role '" + role + "'.";
+        await auth.signOut();
+        return;
+        }
+        if (role === "MODE_HOST" && !assignedModes.length) {
+        errEl.textContent = "Access Denied: Koi Game Mode assign nahi hai. Admin se contact karein.";
+        await auth.signOut();
+        return;
+        }
+        currentAdmin = { uid: user.uid, email: user.email, role: role, assignedModes: assignedModes };
         applyRolePermissions(role);
+
+        const firstSec = isFullAdmin() ? "sec-dashboard" : ROLE_SECTIONS[role][0];
+        activeSecId = firstSec;
+        document.querySelectorAll(".nav-item").forEach(function (b) {
+        b.classList.toggle("active", b.dataset.sec === firstSec);
+        });
+        document.querySelectorAll(".page-sec").forEach(function (s) {
+        s.classList.toggle("hidden", s.id !== firstSec);
+        });
+        const activeBtn = document.querySelector('.nav-item[data-sec="' + firstSec + '"]');
+        if (activeBtn) {
+        document.getElementById("pageHeading").textContent = activeBtn.textContent.replace(/\d+$/, "").trim();
+        }
+
         loginScreen.style.display = "none";
         appLayout.style.display = "flex";
         document.getElementById("adminEmailLabel").textContent = user.email;
-        document.getElementById("adminBadge").textContent = role;
         if (!listenersStarted) {
         listenersStarted = true;
-        logAudit("ADMIN_LOGIN", "Signed in as " + user.email);
-        renderFourBannersGrid();
+        logAudit("ADMIN_LOGIN", "Signed in as " + user.email + " (" + role + ")");
+        if (isSectionAllowed("sec-banners")) renderFourBannersGrid();
         renderGameModes();
         syncMatchModeDropdowns();
-        renderSchedTenSlots();
+        if (isSectionAllowed("sec-notifications")) renderSchedTenSlots();
         bindAllCollections();
         }
         } catch (e) {
@@ -3724,6 +4388,41 @@
         });
         document.getElementById("btnLogout").onclick = function () {
         listenersStarted = false;
+        currentAdmin = null;
+        inspectedUserId = "";
+        editingStaffUid = "";
+        lastSyncedPublicStatsKey = "";
+        userProfileCache = {};
+        settlementPlayers = [];
+        settlementMatch = null;
+        tjSelectedMode = "ALL";
+        tjSelectedTournament = "ALL";
+        usersRenderLimit = 100;
+        refsRenderLimit = 100;
+        txRenderLimit = 150;
+        isLoadingCol = {};
+        archiveStats = {
+        archivedCompletedMatches: 0,
+        archivedCancelledMatches: 0,
+        archivedTotalTournaments: 0
+        };
+        Object.keys(loadedMap).forEach(function (k) { delete loadedMap[k]; });
+        Object.keys(cursors).forEach(function (k) { cursors[k] = null; });
+        Object.keys(hasMore).forEach(function (k) { hasMore[k] = false; });
+        Object.keys(exactCounts).forEach(function (k) { exactCounts[k] = null; });
+        store = {
+        tournaments: [], users: [], participations: [], transactions: [],
+        withdrawals: [], deposits: [], gameModes: [], banners: [], notifications: [],
+        scheduledNotifications: [], announcements: [], support: [], staff: [], logs: [],
+        referrals: [], todayJoinsExport: [], userHistoryExport: []
+        };
+        ["navTodayJoins", "navPendingW", "navSchedNotifs"].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = "0";
+        });
+        const fuWrap = document.getElementById("findUserDetailWrap");
+        if (fuWrap) fuWrap.classList.add("hidden");
+        errEl.textContent = "";
         if (pendingWUnsub) { pendingWUnsub(); pendingWUnsub = null; }
         if (schedTimerId) { clearInterval(schedTimerId); schedTimerId = null; }
         if (matchCleanupTimerId) { clearInterval(matchCleanupTimerId); matchCleanupTimerId = null; }
