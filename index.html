@@ -69,6 +69,7 @@
 
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 13px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .span-2 { grid-column: span 2; }
 
     .subtabs { display: flex; gap: 6px; flex-wrap: wrap; background: var(--surface); padding: 6px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 18px; }
     .subtab { background: transparent; border: none; color: var(--muted); padding: 8px 13px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -156,6 +157,7 @@
       .kpi-lbl { font-size: 9.5px; letter-spacing: 0.2px; }
       .kpi-num { font-size: 18px; margin-top: 4px; }
       .grid-2, .grid-3, .user-hit-grid { grid-template-columns: 1fr; gap: 10px; }
+      .span-2 { grid-column: span 1; }
       .subtabs, .mode-pills-bar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; scrollbar-width: none; }
       .subtabs::-webkit-scrollbar, .mode-pills-bar::-webkit-scrollbar { display: none; }
       .subtab, .mode-pill-btn { flex-shrink: 0; white-space: nowrap; padding: 7px 11px; font-size: 11.5px; }
@@ -292,7 +294,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
               <div>
                 <h3 style="margin:0;">Active Tournaments</h3>
-                <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">Cancelled, time-expired empty (0-join), aur 6h+ completed matches auto-delete hote hain; completed/cancelled counts <code>appConfig/stats</code> mein permanently save rehte hain.</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">Cancelled, time-expired empty (0-join), aur payout PAID hone ke 24h+ baad completed matches auto-delete hote hain; unpaid completed matches result ke liye safe rehte hain aur counts <code>appConfig/stats</code> mein permanently save rehte hain.</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-danger btn-sm" id="btnPurgeMatches">Purge Expired</button>
@@ -336,6 +338,7 @@
               <div><label>Match Banner (Gallery Pick or URL)</label><input type="file" id="fBannerFile" accept="image/*" /><div id="fBannerStatus" class="upload-status"></div><input id="fBannerUrl" placeholder="Image URL" /><img id="fBannerPreview" class="img-preview" alt="" /></div>
               <div><label>YouTube Live URL</label><input id="fStreamUrl" /></div>
               <div><label>Allow Joining?</label><select id="fAllowJoin"><option value="true">Yes (Open)</option><option value="false">No (Locked)</option></select></div>
+              <div><label>Required Ads (Free Match, 0 = Default)</label><input id="fRequiredAds" type="number" value="0" min="0" max="30" /></div>
             </div>
             <div style="margin-top:12px;">
               <label>Match Rules & Refund Policy</label><textarea id="fMatchRules" rows="3">1. Minimum level 40 required. Screen recording mandatory.
@@ -356,10 +359,11 @@
               <div><label>Number of Matches (1–200)</label><input id="bCount" type="number" value="5" min="1" max="200" /></div>
               <div><label>First Match Start Time</label><input id="bStartTime" type="datetime-local" /></div>
               <div><label>Interval (Minutes)</label><input id="bInterval" type="number" value="30" min="5" /></div>
-              <div><label>Entry Fee</label><input id="bEntry" type="number" value="10" min="0" /></div>
+              <div><label>Entry Fee (0 for Free)</label><input id="bEntry" type="number" value="10" min="0" /></div>
               <div><label>Prize Pool</label><input id="bPrize" type="number" value="240" min="0" /></div>
               <div><label>Per Kill Reward</label><input id="bPerKill" type="number" value="4" min="0" /></div>
               <div><label>Slots per Match</label><input id="bSlots" type="number" value="48" min="2" /></div>
+              <div><label>Required Ads (Free Match, 0 = Default)</label><input id="bRequiredAds" type="number" value="0" min="0" max="30" /></div>
               <div>
                 <label>Bulk Match Banner (Gallery Pick or URL)</label>
                 <input type="file" id="bBannerFile" accept="image/*" />
@@ -379,7 +383,7 @@
             </div>
             <label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;cursor:pointer;color:var(--text);">
               <input type="checkbox" id="chkDeleteAfterPayout" style="width:auto;" />
-              <span>Winnings credit hone ke turant baad is match aur joins ko delete kar do (completed count safe rahega; nahi to 6h baad auto-delete hoga)</span>
+              <span>Winnings credit hone ke turant baad is match aur joins ko delete kar do (completed count safe rahega; nahi to payout PAID hone ke 24h baad auto-delete hoga)</span>
             </label>
             <div id="resMatchSummary" class="hidden" style="background:var(--surface);padding:12px;border-radius:9px;margin-bottom:14px;font-size:13px;"></div>
             <div class="table-wrap"><table><thead><tr><th>Slot</th><th>Player IGN</th><th>FF UID</th><th>Rank</th><th>Kills</th><th>Rank Bonus</th><th>Total Win</th></tr></thead><tbody id="resPlayersBody"></tbody></table></div>
@@ -819,6 +823,58 @@
             </div>
             <button class="btn" id="btnSaveWebsiteCfg" style="margin-top:16px;">Save Website & APK Config</button>
           </div>
+          <div class="card">
+            <h3>Monetag Free Match Ads (<code>appConfig/monetagAds</code>)</h3>
+            <p style="color:var(--muted);font-size:12px;margin-top:-8px;">Sirf <b>Free Matches (Entry Fee = 0)</b> par hi chalega. Paid matches par kabhi trigger nahi hoga.</p>
+            <div class="grid-3">
+              <div>
+                <label>Free Match Ads Status</label>
+                <select id="mtEnabled">
+                  <option value="false">Disabled (OFF)</option>
+                  <option value="true">Enabled (ON)</option>
+                </select>
+              </div>
+              <div>
+                <label>Ad Open Mode</label>
+                <select id="mtOpenMode">
+                  <option value="WEBVIEW">In-App WebView (With Timer)</option>
+                  <option value="CUSTOM_TAB">External Browser / Tab</option>
+                </select>
+              </div>
+              <div>
+                <label>Apply Scope</label>
+                <select id="mtFreeModeOnly">
+                  <option value="false">All Free Matches (Entry Fee = 0)</option>
+                  <option value="true">Only "free_match" Mode</option>
+                </select>
+              </div>
+              <div class="span-2">
+                <label>Monetag Direct Link / Smartlink URL (ya hosted HTTPS JS page)</label>
+                <input id="mtDirectLink" placeholder="https://..." />
+              </div>
+              <div>
+                <label>Default Ads Required (per Free Match)</label>
+                <input id="mtDefaultAds" type="number" value="10" min="1" max="30" />
+              </div>
+              <div>
+                <label>Daily Ad Cap (per User / Day)</label>
+                <input id="mtDailyCap" type="number" value="20" min="1" max="50" />
+              </div>
+              <div>
+                <label>Bonus Coin per Ad (0 = Recommended)</label>
+                <input id="mtBonusPerAd" type="number" step="0.01" value="0" min="0" max="1" />
+              </div>
+              <div>
+                <label>Min View Timer (Seconds / Ad)</label>
+                <input id="mtMinViewSec" type="number" value="15" min="5" max="60" />
+              </div>
+              <div>
+                <label>Cooldown Between Ads (Seconds)</label>
+                <input id="mtCooldownSec" type="number" value="12" min="0" max="60" />
+              </div>
+            </div>
+            <button class="btn" id="btnSaveMonetagCfg" style="margin-top:16px;">Save Monetag Free Ads Config</button>
+          </div>
         </section>
 
         <!-- 19. AUDIT LOGS -->
@@ -927,6 +983,7 @@
       };
       let settlementPlayers = [];
       let settlementMatch = null;
+      let isApprovingResults = false;
       let fourBannersState = [
         { title: "Banner 1", imageUrl: "", clickLink: "", active: true },
         { title: "Banner 2", imageUrl: "", clickLink: "", active: true },
@@ -976,6 +1033,10 @@
         if (allowed === null) return true;
         if (!Array.isArray(allowed)) return false;
         return allowed.indexOf(secId) !== -1;
+      }
+
+      function isMatchPaid(m) {
+        return !!m && String(m.payoutStatus || "").toUpperCase() === "PAID";
       }
 
       function renderPagerBar(bodyId, infoText, showMoreKey) {
@@ -1324,6 +1385,7 @@
         }
       }
 
+      // FIXED: Unpaid COMPLETED matches NEVER auto-delete. Only PAID completed matches clean up after 24h.
       async function autoCleanupTournaments(list) {
         if (!isFullAdmin()) return list;
         const now = Date.now();
@@ -1333,7 +1395,10 @@
           const joined = Number(m.joinedSlots || 0);
           if (st === "CANCELLED") return true;
           if ((st === "UPCOMING" || st === "DRAFT") && ts > 0 && now > ts + 60000 && joined === 0) return true;
-          if (st === "COMPLETED" && ts > 0 && now > (m.completedAt || ts) + 6 * 3600000) return true;
+          if (st === "COMPLETED" && isMatchPaid(m)) {
+            const refTime = Number(m.paidAt || m.completedAt || ts || 0);
+            if (refTime > 0 && now > refTime + 24 * 3600000) return true;
+          }
           return false;
         });
         if (!toDel.length) return list;
@@ -1354,15 +1419,18 @@
         toast("Cancelled & deleted" + (refunded ? " (" + refunded + " refunded)!" : "!"));
       };
 
+      // FIXED: Purge never removes unpaid COMPLETED matches waiting for result payout.
       document.getElementById("btnPurgeMatches").onclick = async function () {
         const now = Date.now();
         const targets = store.tournaments.filter(function (m) {
           if (!isModeAllowed(m.modeId)) return false;
           const st = (m.status || "").toUpperCase();
-          return st === "CANCELLED" || st === "COMPLETED" || (Number(m.matchTimestamp || 0) < now && Number(m.joinedSlots || 0) === 0);
+          if (st === "CANCELLED") return true;
+          if (st === "COMPLETED") return isMatchPaid(m);
+          return (st === "UPCOMING" || st === "DRAFT") && Number(m.matchTimestamp || 0) > 0 && Number(m.matchTimestamp || 0) < now && Number(m.joinedSlots || 0) === 0;
         });
-        if (!targets.length) return toast("Koi expired ya completed match nahi hai.");
-        if (!confirm(targets.length + " expired/completed matches aur joins permanently delete karein? (Completed count safe rahega)")) return;
+        if (!targets.length) return toast("Koi expired empty ya PAID completed match nahi hai (unpaid completed matches safe hain).");
+        if (!confirm(targets.length + " expired empty / cancelled / PAID completed matches delete karein? (Unpaid completed matches safe rahenge & counts preserved)")) return;
         for (let i = 0; i < targets.length; i++) {
           const st = (targets[i].status || "").toUpperCase();
           await deleteMatchCascade(targets[i].id, st === "CANCELLED", st);
@@ -1400,7 +1468,7 @@
           "sec-support": ["supportTickets"],
           "sec-staff": ["gameModes", "admins"],
           "sec-reports": ["cfg_stats", "tournaments", "users", "participations", "transactions", "withdrawalRequests", "depositOrders", "auditLogs"],
-          "sec-settings": ["cfg_general", "cfg_website"],
+          "sec-settings": ["cfg_general", "cfg_website", "cfg_monetagAds"],
           "sec-logs": ["auditLogs"]
         };
         if ((secId === "sec-today-joins" || secId === "sec-notifications") && restrictedModes) {
@@ -1466,6 +1534,7 @@
         else if (act === "inspect") window.openUserInspector(id);
         else if (act === "tjmode") window.selectTjMode(id);
         else if (act === "room") window.openRoomModal(id);
+        else if (act === "openresult") window.openResultForMatch(id);
         else if (act === "editmatch") window.editMatch(id);
         else if (act === "dupmatch") window.duplicateMatch(id);
         else if (act === "cancelmatch") window.cancelMatchDirect(id);
@@ -1941,16 +2010,25 @@
 
         document.getElementById("matchesTableBody").innerHTML = list.map(function (m) {
           const roomCell = m.roomId ? ('ID: <b class="c-accent">' + esc(m.roomId) + '</b><br>Pass: <b>' + esc(m.roomPassword) + '</b>') : "Pending";
+          const feeCell = Number(m.entryFee || 0) <= 0
+            ? '<b class="c-accent">FREE</b> <span style="font-size:10px;color:var(--gold);">(' + (Number(m.requiredAds) > 0 ? esc(m.requiredAds) + ' Ads' : 'Def Ads') + ')</span>'
+            : 'Fee: <b>' + esc(m.entryFee) + '</b>';
+          const payoutBadge = m.status === "COMPLETED"
+            ? (isMatchPaid(m)
+              ? '<div style="margin-top:3px;"><span class="badge b-LIVE">PAID</span></div>'
+              : '<div style="margin-top:3px;"><span class="badge b-PENDING">PAYOUT PENDING</span></div>')
+            : "";
           return [
             '<tr><td><b>' + esc(m.title) + '</b><div style="font-size:11px;color:var(--muted);">' + (m.matchTimestamp ? new Date(m.matchTimestamp).toLocaleString() : "-") + '</div></td>',
             '<td>' + esc(m.modeName) + ' [' + esc(m.modeId) + ']<div style="font-size:11px;color:var(--muted);">' + esc(m.matchType) + ' • ' + esc(m.mapName) + '</div></td>',
-            '<td>Fee: <b>' + m.entryFee + '</b><div style="font-size:11px;color:var(--gold);">Prize: ' + m.prizePool + ' | Kill: ' + m.perKillReward + '</div></td>',
+            '<td>' + feeCell + '<div style="font-size:11px;color:var(--gold);">Prize: ' + m.prizePool + ' | Kill: ' + m.perKillReward + '</div></td>',
             '<td><b>' + (m.joinedSlots || 0) + '/' + m.totalSlots + '</b></td>',
             '<td>' + roomCell + '</td>',
-            '<td><span class="badge b-' + esc(m.status) + '">' + esc(m.status) + '</span></td>',
+            '<td><span class="badge b-' + esc(m.status) + '">' + esc(m.status) + '</span>' + payoutBadge + '</td>',
             '<td><div style="display:flex;gap:5px;flex-wrap:wrap;">',
             '<button class="btn btn-sm" data-act="room" data-id="' + esc(m.id) + '">Room</button>',
-            '<button class="btn btn-gold btn-sm" data-act="editmatch" data-id="' + esc(m.id) + '">Edit</button>',
+            '<button class="btn btn-gold btn-sm" data-act="openresult" data-id="' + esc(m.id) + '">Result</button>',
+            '<button class="btn btn-dark btn-sm" data-act="editmatch" data-id="' + esc(m.id) + '">Edit</button>',
             '<button class="btn btn-dark btn-sm" data-act="dupmatch" data-id="' + esc(m.id) + '">Copy</button>',
             '<button class="btn btn-danger btn-sm" data-act="cancelmatch" data-id="' + esc(m.id) + '">Cancel</button>',
             '<button class="btn btn-danger btn-sm" data-act="deldoc" data-col="tournaments" data-id="' + esc(m.id) + '">Del</button>',
@@ -1961,12 +2039,27 @@
         renderPagerBar("matchesTableBody", "Showing " + list.length + " matches", "");
         const resSel = document.getElementById("resMatchSelect");
         const prev = resSel.value;
-        resSel.innerHTML = '<option value="">-- Select Tournament --</option>' + store.tournaments.filter(function (m) {
+        const resList = store.tournaments.filter(function (m) {
           return m.status !== "CANCELLED" && isModeAllowed(m.modeId);
-        }).map(function (m) { return '<option value="' + esc(m.id) + '">[' + esc(m.status) + '] ' + esc(m.title) + '</option>'; }).join("");
-        resSel.value = prev;
+        });
+        resSel.innerHTML = '<option value="">-- Select Tournament --</option>' + resList.map(function (m) {
+          const payTag = m.status === "COMPLETED" ? (isMatchPaid(m) ? " • PAID" : " • PENDING PAYOUT") : "";
+          return '<option value="' + esc(m.id) + '">[' + esc(m.status) + payTag + '] ' + esc(m.title) + '</option>';
+        }).join("");
+        if (prev && resList.some(function (m) { return m.id === prev; })) resSel.value = prev;
         syncNotifMatchDropdown();
       }
+
+      window.openResultForMatch = function (id) {
+        const m = store.tournaments.find(function (x) { return x.id === id; });
+        if (!m || !isModeAllowed(m.modeId)) return toast("Is mode ka access nahi hai.", true);
+        const tabBtn = document.querySelector('[data-msub="m-results"]');
+        if (tabBtn) tabBtn.click();
+        const sel = document.getElementById("resMatchSelect");
+        if (sel) sel.value = id;
+        const loadBtn = document.getElementById("btnLoadResultPlayers");
+        if (loadBtn) loadBtn.click();
+      };
 
       async function saveMatch(statusOverride) {
         const title = document.getElementById("fMatchTitle").value.trim();
@@ -1980,11 +2073,15 @@
         const existingMatch = eid ? store.tournaments.find(function (x) { return x.id === eid; }) : null;
         if (existingMatch && !isModeAllowed(existingMatch.modeId)) return toast("Is match ko edit karne ka access nahi hai.", true);
         const ref = eid ? db.collection("tournaments").doc(eid) : db.collection("tournaments").doc();
+        const entryFeeVal = Math.max(0, Number(document.getElementById("fEntryFee").value) || 0);
+        const reqAdsRaw = Math.max(0, Math.min(30, Math.floor(Number(document.getElementById("fRequiredAds").value) || 0)));
+        const requiredAds = entryFeeVal <= 0 ? reqAdsRaw : 0;
 
         await ref.set({
           id: ref.id, title: title, modeId: parts[0], modeName: parts[1],
           matchType: document.getElementById("fMatchType").value, mapName: document.getElementById("fMatchMap").value,
-          entryFee: Number(document.getElementById("fEntryFee").value) || 0, prizePool: Number(document.getElementById("fPrizePool").value) || 0,
+          entryFee: entryFeeVal, requiredAds: requiredAds,
+          prizePool: Number(document.getElementById("fPrizePool").value) || 0,
           perKillReward: Number(document.getElementById("fPerKill").value) || 0, rankPrizesNote: document.getElementById("fRankPrizes").value.trim(),
           totalSlots: Number(document.getElementById("fTotalSlots").value) || 48, joinedSlots: existingMatch ? (existingMatch.joinedSlots || 0) : 0,
           matchTimestamp: ts, roomReleaseTime: ts - 900000,
@@ -1994,7 +2091,7 @@
           allowJoining: statusOverride === "UPCOMING" && document.getElementById("fAllowJoin").value === "true"
         }, { merge: true });
 
-        await logAudit(eid ? "MATCH_UPDATED" : "MATCH_SAVED", statusOverride + ": " + title);
+        await logAudit(eid ? "MATCH_UPDATED" : "MATCH_SAVED", statusOverride + ": " + title + (entryFeeVal <= 0 ? " | reqAds=" + requiredAds : ""));
         await reloadOne("tournaments");
         document.getElementById("btnResetMatchForm").click();
         toast(eid ? "Match updated!" : ("Match " + statusOverride + "!"));
@@ -2009,6 +2106,7 @@
         ["editingMatchId", "fMatchTitle", "fRankPrizes", "fRoomId", "fRoomPass", "fBannerUrl", "fStreamUrl"].forEach(function (id) {
           document.getElementById(id).value = "";
         });
+        document.getElementById("fRequiredAds").value = "0";
         const prev = document.getElementById("fBannerPreview");
         if (prev) { prev.src = ""; prev.style.display = "none"; }
       };
@@ -2031,6 +2129,7 @@
         document.getElementById("fMatchType").value = m.matchType || "SOLO";
         document.getElementById("fMatchMap").value = m.mapName || "Bermuda";
         document.getElementById("fEntryFee").value = m.entryFee != null ? m.entryFee : 0;
+        document.getElementById("fRequiredAds").value = m.requiredAds != null ? m.requiredAds : 0;
         document.getElementById("fPrizePool").value = m.prizePool != null ? m.prizePool : 0;
         document.getElementById("fPerKill").value = m.perKillReward != null ? m.perKillReward : 0;
         document.getElementById("fRankPrizes").value = m.rankPrizesNote || "";
@@ -2060,6 +2159,7 @@
         document.getElementById("fMatchType").value = m.matchType || "SOLO";
         document.getElementById("fMatchMap").value = m.mapName || "Bermuda";
         document.getElementById("fEntryFee").value = m.entryFee || 0;
+        document.getElementById("fRequiredAds").value = m.requiredAds != null ? m.requiredAds : 0;
         document.getElementById("fPrizePool").value = m.prizePool || 0;
         document.getElementById("fPerKill").value = m.perKillReward || 0;
         document.getElementById("fTotalSlots").value = m.totalSlots || 48;
@@ -2078,6 +2178,9 @@
         const baseTs = st ? new Date(st).getTime() : Date.now() + 3600000;
         const intMs = (Number(document.getElementById("bInterval").value) || 30) * 60000;
         const bulkBannerUrl = document.getElementById("bBannerUrl").value.trim();
+        const bEntryVal = Math.max(0, Number(document.getElementById("bEntry").value) || 0);
+        const bReqAdsRaw = Math.max(0, Math.min(30, Math.floor(Number(document.getElementById("bRequiredAds").value) || 0)));
+        const bRequiredAds = bEntryVal <= 0 ? bReqAdsRaw : 0;
         let batch = db.batch();
         let ops = 0;
 
@@ -2087,7 +2190,8 @@
           batch.set(ref, {
             id: ref.id, title: prefix + " #" + (i + 1), modeId: parts[0], modeName: parts[1],
             matchType: "SOLO", mapName: "Bermuda",
-            entryFee: Number(document.getElementById("bEntry").value) || 0, prizePool: Number(document.getElementById("bPrize").value) || 0,
+            entryFee: bEntryVal, requiredAds: bRequiredAds,
+            prizePool: Number(document.getElementById("bPrize").value) || 0,
             perKillReward: Number(document.getElementById("bPerKill").value) || 0, totalSlots: Number(document.getElementById("bSlots").value) || 48,
             joinedSlots: 0, matchTimestamp: ts, roomReleaseTime: ts - 900000, rules: "Standard Rules",
             bannerUrl: bulkBannerUrl, streamUrl: "", roomId: "", roomPassword: "", status: "UPCOMING", allowJoining: true
@@ -2096,7 +2200,7 @@
           if (ops === 400) { await batch.commit(); batch = db.batch(); ops = 0; }
         }
         if (ops > 0) await batch.commit();
-        await logAudit("BULK_MATCHES_CREATED", count + " matches (" + prefix + ")");
+        await logAudit("BULK_MATCHES_CREATED", count + " matches (" + prefix + ")" + (bEntryVal <= 0 ? " | reqAds=" + bRequiredAds : ""));
         await reloadOne("tournaments");
         toast(count + " matches published!");
         document.querySelector('[data-msub="m-list"]').click();
@@ -2177,9 +2281,12 @@
           roomId: document.getElementById("rmRoomId").value.trim(),
           roomPassword: document.getElementById("rmRoomPass").value.trim(),
           status: newStatus,
-          allowJoining: document.getElementById("rmAllowJoin").value === "true"
+          allowJoining: newStatus === "COMPLETED" ? false : (document.getElementById("rmAllowJoin").value === "true")
         };
-        if (newStatus === "COMPLETED") upd.completedAt = Date.now();
+        if (newStatus === "COMPLETED") {
+          upd.completedAt = targetMatch.completedAt || Date.now();
+          if (!targetMatch.payoutStatus) upd.payoutStatus = "PENDING";
+        }
         const autoChk = document.getElementById("chkRmAutoNotify");
         const roomChanged = upd.roomId !== prevRoomId || upd.roomPassword !== prevRoomPass;
         const shouldNotify = !!(autoChk && autoChk.checked && upd.roomId && upd.roomPassword && roomChanged);
@@ -2234,69 +2341,106 @@
         if (!id) return toast("Select tournament", true);
         settlementMatch = store.tournaments.find(function (m) { return m.id === id; });
         if (!settlementMatch || !isModeAllowed(settlementMatch.modeId)) return toast("Is mode ka access nahi hai.", true);
+        const alreadyPaid = isMatchPaid(settlementMatch);
         const sum = document.getElementById("resMatchSummary");
         sum.classList.remove("hidden");
-        sum.innerHTML = '<b>' + esc(settlementMatch.title) + '</b> • Per Kill: <b>' + settlementMatch.perKillReward + '</b>';
+        sum.innerHTML = '<b>' + esc(settlementMatch.title) + '</b> • Per Kill: <b>' + settlementMatch.perKillReward + '</b> • Payout: <span class="badge ' + (alreadyPaid ? "b-LIVE" : "b-PENDING") + '">' + (alreadyPaid ? "PAID" : "PENDING") + '</span>' +
+          (alreadyPaid ? '<div style="color:var(--gold);font-size:11.5px;margin-top:5px;">Is match ka payout pehle hi PAID ho chuka hai (double credit rokne ke liye Approve button locked hai).</div>' : '');
 
         const snap = await db.collection("participations").where("tournamentId", "==", id).get();
         settlementPlayers = snap.docs.map(function (d) { return Object.assign({ docId: d.id }, d.data()); }).sort(function (a, b) { return (a.slotNumber || 0) - (b.slotNumber || 0); });
+        const pk = Number(settlementMatch.perKillReward || 0);
         document.getElementById("resPlayersBody").innerHTML = settlementPlayers.map(function (p, i) {
+          const savedBonus = alreadyPaid ? Math.max(0, fmtNum(Number(p.winningCoins || 0) - (Number(p.kills || 0) * pk))) : 0;
           return '<tr><td>#' + (p.slotNumber || 0) + '</td><td><b>' + esc(p.inGameName) + '</b></td><td>' + esc(p.freeFireUid) + '</td>' +
-            '<td><input type="number" id="rk_' + i + '" value="' + (p.rank || 0) + '" style="width:65px;"/></td>' +
-            '<td><input type="number" id="kl_' + i + '" value="' + (p.kills || 0) + '" style="width:70px;" oninput="calcRow(' + i + ')"/></td>' +
-            '<td><input type="number" id="bn_' + i + '" value="0" style="width:85px;" oninput="calcRow(' + i + ')"/></td>' +
+            '<td><input type="number" id="rk_' + i + '" value="' + (p.rank || 0) + '" style="width:65px;" ' + (alreadyPaid ? "disabled" : "") + '/></td>' +
+            '<td><input type="number" id="kl_' + i + '" value="' + (p.kills || 0) + '" style="width:70px;" oninput="calcRow(' + i + ')" ' + (alreadyPaid ? "disabled" : "") + '/></td>' +
+            '<td><input type="number" id="bn_' + i + '" value="' + savedBonus + '" style="width:85px;" oninput="calcRow(' + i + ')" ' + (alreadyPaid ? "disabled" : "") + '/></td>' +
             '<td><b class="c-accent" id="tot_' + i + '">0</b></td></tr>';
-        }).join("");
+        }).join("") || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No players joined this match.</td></tr>';
         settlementPlayers.forEach(function (_, i) { window.calcRow(i); });
-        document.getElementById("btnApproveResults").classList.toggle("hidden", !settlementPlayers.length);
+
+        const approveBtn = document.getElementById("btnApproveResults");
+        approveBtn.classList.toggle("hidden", !settlementPlayers.length);
+        approveBtn.disabled = alreadyPaid;
+        approveBtn.textContent = alreadyPaid ? "Already Paid ✓" : "Approve & Credit Winnings";
       };
 
       window.calcRow = function (i) {
         const pk = Number((settlementMatch && settlementMatch.perKillReward) || 0);
-        const k = Number(document.getElementById("kl_" + i).value) || 0;
-        const b = Number(document.getElementById("bn_" + i).value) || 0;
-        document.getElementById("tot_" + i).textContent = fmtNum(k * pk + b);
+        const k = Number((document.getElementById("kl_" + i) || {}).value) || 0;
+        const b = Number((document.getElementById("bn_" + i) || {}).value) || 0;
+        const out = document.getElementById("tot_" + i);
+        if (out) out.textContent = fmtNum(k * pk + b);
       };
 
       document.getElementById("btnApproveResults").onclick = async function () {
-        if (!settlementMatch || !settlementPlayers.length) return;
+        if (isApprovingResults || !settlementMatch || !settlementPlayers.length) return;
         if (!isModeAllowed(settlementMatch.modeId)) return toast("Is mode ka access nahi hai.", true);
-        const pk = Number(settlementMatch.perKillReward || 0);
-        const batch = db.batch();
-        const now = Date.now();
-        const deleteNow = document.getElementById("chkDeleteAfterPayout").checked;
+        if (isMatchPaid(settlementMatch)) return toast("Is match ka payout pehle hi PAID ho chuka hai.", true);
 
-        settlementPlayers.forEach(function (p, i) {
-          const rank = Number(document.getElementById("rk_" + i).value) || 0;
-          const kills = Number(document.getElementById("kl_" + i).value) || 0;
-          const bonus = Number(document.getElementById("bn_" + i).value) || 0;
-          const won = fmtNum(kills * pk + bonus);
-          batch.update(db.collection("participations").doc(p.docId), { rank: rank, kills: kills, winningCoins: won });
-          if (won > 0 && p.userId) {
-            batch.update(db.collection("users").doc(p.userId), { winCoins: FieldValue.increment(won) });
-            const tx = db.collection("transactions").doc();
-            batch.set(tx, {
-              txId: tx.id, userId: p.userId, type: "MATCH_WIN", walletBucket: "WIN_COINS",
-              amount: won, isCredit: true, status: "SUCCESS", note: "Won " + won + " in " + settlementMatch.title, timestamp: now
-            });
+        const approveBtn = document.getElementById("btnApproveResults");
+        isApprovingResults = true;
+        approveBtn.disabled = true;
+        approveBtn.textContent = "Processing...";
+        try {
+          const pk = Number(settlementMatch.perKillReward || 0);
+          const batch = db.batch();
+          const now = Date.now();
+          const deleteNow = document.getElementById("chkDeleteAfterPayout").checked;
+
+          settlementPlayers.forEach(function (p, i) {
+            const rank = Number(document.getElementById("rk_" + i).value) || 0;
+            const kills = Number(document.getElementById("kl_" + i).value) || 0;
+            const bonus = Number(document.getElementById("bn_" + i).value) || 0;
+            const won = fmtNum(kills * pk + bonus);
+            batch.update(db.collection("participations").doc(p.docId), { rank: rank, kills: kills, winningCoins: won });
+            if (won > 0 && p.userId) {
+              batch.update(db.collection("users").doc(p.userId), { winCoins: FieldValue.increment(won) });
+              const tx = db.collection("transactions").doc();
+              batch.set(tx, {
+                txId: tx.id, userId: p.userId, type: "MATCH_WIN", walletBucket: "WIN_COINS",
+                amount: won, isCredit: true, status: "SUCCESS", note: "Won " + won + " in " + settlementMatch.title, timestamp: now
+              });
+            }
+          });
+          batch.update(db.collection("tournaments").doc(settlementMatch.id), {
+            status: "COMPLETED",
+            payoutStatus: "PAID",
+            allowJoining: false,
+            completedAt: settlementMatch.completedAt || now,
+            paidAt: now
+          });
+          await batch.commit();
+          settlementMatch.status = "COMPLETED";
+          settlementMatch.payoutStatus = "PAID";
+          settlementMatch.paidAt = now;
+          await logAudit("MATCH_PAYOUT_PAID", (settlementMatch.title || settlementMatch.id) + " (" + settlementPlayers.length + " players)");
+
+          if (deleteNow) {
+            await deleteMatchCascade(settlementMatch.id, false, "COMPLETED");
+            document.getElementById("resPlayersBody").innerHTML = "";
+            document.getElementById("resMatchSummary").classList.add("hidden");
+            approveBtn.classList.add("hidden");
+            settlementPlayers = [];
+            settlementMatch = null;
+            toast("Winnings credited & match deleted (completed count saved)!");
+          } else {
+            await reloadOne("tournaments");
+            approveBtn.textContent = "Already Paid ✓";
+            approveBtn.disabled = true;
+            toast("Winnings credited! Match PAID mark ho gaya (24h baad auto-delete hoga, count safe rahega).");
           }
-        });
-        batch.update(db.collection("tournaments").doc(settlementMatch.id), { status: "COMPLETED", allowJoining: false, completedAt: now });
-        await batch.commit();
-
-        if (deleteNow) {
-          await deleteMatchCascade(settlementMatch.id, false, "COMPLETED");
-          document.getElementById("resPlayersBody").innerHTML = "";
-          document.getElementById("resMatchSummary").classList.add("hidden");
-          document.getElementById("btnApproveResults").classList.add("hidden");
-          toast("Winnings credited & match deleted (completed count saved)!");
-        } else {
-          await reloadOne("tournaments");
-          toast("Winnings credited! (6h baad auto-delete hoga, count safe rahega)");
+          if (loadedMap.participations) await reloadOne("participations");
+          if (loadedMap.users) await reloadOne("users");
+          if (loadedMap.transactions) await reloadOne("transactions");
+        } catch (e) {
+          approveBtn.disabled = false;
+          approveBtn.textContent = "Approve & Credit Winnings";
+          toast("Payout failed: " + (e && e.message ? e.message : e), true);
+        } finally {
+          isApprovingResults = false;
         }
-        if (loadedMap.participations) await reloadOne("participations");
-        if (loadedMap.users) await reloadOne("users");
-        if (loadedMap.transactions) await reloadOne("transactions");
       };
 
       // GAME MODES & BANNERS
@@ -2861,7 +3005,7 @@
         }).join("") || '<tr><td colspan="5" style="color:var(--muted);text-align:center;">No notifications sent yet.</td></tr>';
       }
 
-      // ANNOUNCEMENTS, SUPPORT, STAFF, SETTINGS, LOGS
+      // ANNOUNCEMENTS, SUPPORT, STAFF, SETTINGS, MONETAG, LOGS
       document.getElementById("btnSaveAnnouncement").onclick = async function () {
         const ref = db.collection("announcements").doc();
         await ref.set({ id: ref.id, message: document.getElementById("annMsg").value.trim(), isActive: document.getElementById("annActive").value === "true", createdAt: Date.now() });
@@ -3012,6 +3156,29 @@
           newTournamentsOverride: opt("statOverrideNewTourneys"), updatedAt: Date.now()
         }, { merge: true });
         toast("Website & APK config saved!");
+      };
+
+      document.getElementById("btnSaveMonetagCfg").onclick = async function () {
+        const enabled = document.getElementById("mtEnabled").value === "true";
+        const directLinkUrl = document.getElementById("mtDirectLink").value.trim();
+        if (enabled && !/^https:\/\//i.test(directLinkUrl)) {
+          return toast("Enabled rakhne ke liye valid https:// Monetag link daalo.", true);
+        }
+        const payload = {
+          enabled: enabled,
+          openMode: document.getElementById("mtOpenMode").value,
+          freeModeOnly: document.getElementById("mtFreeModeOnly").value === "true",
+          directLinkUrl: directLinkUrl,
+          defaultAdsRequired: Math.max(1, Math.min(30, Math.floor(Number(document.getElementById("mtDefaultAds").value) || 10))),
+          dailyCapPerUser: Math.max(1, Math.min(50, Math.floor(Number(document.getElementById("mtDailyCap").value) || 20))),
+          bonusCoinPerAd: Math.max(0, Math.min(1, Number(document.getElementById("mtBonusPerAd").value) || 0)),
+          minViewSeconds: Math.max(5, Math.min(60, Math.floor(Number(document.getElementById("mtMinViewSec").value) || 15))),
+          cooldownSeconds: Math.max(0, Math.min(60, Math.floor(Number(document.getElementById("mtCooldownSec").value) || 12))),
+          updatedAt: Date.now()
+        };
+        await db.collection("appConfig").doc("monetagAds").set(payload, { merge: true });
+        await logAudit("MONETAG_CFG_UPDATED", "ON=" + payload.enabled + " | ads=" + payload.defaultAdsRequired + " | cap=" + payload.dailyCapPerUser + " | mode=" + payload.openMode);
+        toast("Monetag Free Ads config saved!");
       };
 
       function renderLogs() {
@@ -3236,6 +3403,20 @@
               document.getElementById("statOverrideMatches").value = w.matchesCompletedOverride != null ? w.matchesCompletedOverride : "";
               document.getElementById("statOverrideNewTourneys").value = w.newTournamentsOverride != null ? w.newTournamentsOverride : "";
             }
+          } else if (c === "cfg_monetagAds") {
+            const s = await db.collection("appConfig").doc("monetagAds").get();
+            if (s.exists) {
+              const m = s.data() || {};
+              document.getElementById("mtEnabled").value = String(m.enabled === true);
+              document.getElementById("mtOpenMode").value = m.openMode || "WEBVIEW";
+              document.getElementById("mtFreeModeOnly").value = String(m.freeModeOnly === true);
+              document.getElementById("mtDirectLink").value = m.directLinkUrl || "";
+              document.getElementById("mtDefaultAds").value = m.defaultAdsRequired != null ? m.defaultAdsRequired : 10;
+              document.getElementById("mtDailyCap").value = m.dailyCapPerUser != null ? m.dailyCapPerUser : 20;
+              document.getElementById("mtBonusPerAd").value = m.bonusCoinPerAd != null ? m.bonusCoinPerAd : 0;
+              document.getElementById("mtMinViewSec").value = m.minViewSeconds != null ? m.minViewSeconds : 15;
+              document.getElementById("mtCooldownSec").value = m.cooldownSeconds != null ? m.cooldownSeconds : 12;
+            }
           } else if (c === "cfg_payment") {
             const s = await db.collection("appConfig").doc("payment").get();
             if (s.exists) {
@@ -3284,7 +3465,7 @@
           if (matchCleanupTimerId) clearInterval(matchCleanupTimerId);
           matchCleanupTimerId = setInterval(async function () {
             if (loadedMap.tournaments && store.tournaments.length) store.tournaments = await autoCleanupTournaments(store.tournaments);
-          }, 15000);
+          }, 300000); // 5 min interval (safe while editing/paying out)
         }
         if (pendingWUnsub) { pendingWUnsub(); pendingWUnsub = null; }
         if (isSectionAllowed("sec-withdrawals") || isSectionAllowed("sec-dashboard")) {
@@ -3362,6 +3543,7 @@
       document.getElementById("btnLogout").onclick = function () {
         listenersStarted = false; currentAdmin = null; inspectedUserId = ""; editingStaffUid = "";
         lastSyncedPublicStatsKey = ""; userProfileCache = {}; settlementPlayers = []; settlementMatch = null;
+        isApprovingResults = false;
         tjSelectedMode = "ALL"; tjSelectedTournament = "ALL"; schedSlotCount = 10;
         usersRenderLimit = 100; refsRenderLimit = 100; txRenderLimit = 150;
         archiveStats = { archivedCompletedMatches: 0, archivedCancelledMatches: 0, archivedTotalTournaments: 0 };
